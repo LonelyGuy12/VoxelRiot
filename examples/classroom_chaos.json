@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "episode_id": "demo_classroom_chaos",
+  "title": "Never Call Your Teacher Mom",
+  "category": "school_comedy",
+  "environment": "classroom",
+  "intended_duration_sec": 22.0,
+  "random_seed": 2026,
+  "characters": ["mr_block", "benny", "bob"],
+  "events": [
+    {
+      "time": 0.0,
+      "character": "mr_block",
+      "animation": "point",
+      "expression": "angry",
+      "dialogue": "Benny! Where is your math homework?!",
+      "camera": "medium_shot",
+      "target_character": "benny",
+      "vfx": "exclamation_pop",
+      "sound": "dramatic_sting"
+    },
+    {
+      "time": 3.2,
+      "character": "benny",
+      "animation": "panic",
+      "expression": "wide_eyed",
+      "dialogue": "I accidentally fed it to my toaster, Mom!",
+      "camera": "close_up",
+      "target_character": "mr_block",
+      "vfx": "sweat_drop",
+      "sound": "surprise_boing"
+    },
+    {
+      "time": 6.6,
+      "character": "bob",
+      "animation": "laugh",
+      "expression": "smug",
+      "dialogue": "Wait... did you just call Mr. Block Mom?!",
+      "camera": "reaction_shot",
+      "target_character": "benny",
+      "sound": "chuckle_pop"
+    },
+    {
+      "time": 9.8,
+      "character": "mr_block",
+      "animation": "facepalm",
+      "expression": "sarcastic",
+      "dialogue": "Quiet! Eat your vegetables and clean the chalkboard, son.",
+      "camera": "dramatic_zoom",
+      "target_character": "benny",
+      "lighting": "dramatic_dim",
+      "sound": "awkward_silence"
+    },
+    {
+      "time": 13.8,
+      "character": "benny",
+      "animation": "embarrassment",
+      "expression": "embarrassed",
+      "dialogue": "Yes Mom— I mean Sir! Wait, why am I grounded?!",
+      "camera": "snap_zoom",
+      "target_character": "mr_block",
+      "vfx": "question_pop",
+      "sound": "whoosh"
+    },
+    {
+      "time": 17.2,
+      "character": "bob",
+      "animation": "dance",
+      "expression": "smile",
+      "dialogue": "Best Tuesday ever!",
+      "camera": "wide_shot",
+      "sound": "notification_ding"
+    },
+    {
+      "time": 18.8,
+      "character": "benny",
+      "animation": "ragdoll",
+      "expression": "shock",
+      "camera": "camera_shake",
+      "vfx": "impact_stars",
+      "sound": "cartoon_impact",
+      "pause_after_sec": 1.2
+    }
+  ],
+  "metadata": {
+    "hook": "Benny calls his strict teacher Mom in front of the class",
+    "offline_demo": true
+  }
+}

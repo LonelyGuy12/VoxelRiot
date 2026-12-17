@@ -114,7 +114,7 @@ def detect_tts_backends() -> list[str]:
     """Return available local TTS engines in priority order."""
     available: list[str] = []
     try:
-        import piper  # type: ignore  # noqa: F401
+        import piper_tts  # type: ignore  # noqa: F401
 
         available.append("piper")
     except Exception:

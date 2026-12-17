@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "studio": "VoxelRiot",
+  "voices": [
+    {
+      "id": "en_US-lessac-medium",
+      "file": "assets/voices/en_US-lessac-medium.onnx",
+      "license": "MIT",
+      "commercial_allowed": true,
+      "source": "https://huggingface.co/rhasspy/piper-voices"
+    },
+    {
+      "id": "en_US-amy-medium",
+      "file": "assets/voices/en_US-amy-medium.onnx",
+      "license": "MIT",
+      "commercial_allowed": true,
+      "source": "https://huggingface.co/rhasspy/piper-voices"
+    }
+  ]
+}

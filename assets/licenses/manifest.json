@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0",
+  "studio": "VoxelRiot",
+  "assets": [
+    {
+      "id": "sfx_cartoon_impact",
+      "type": "sound",
+      "file": "assets/sounds/cartoon_impact.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.45
+    },
+    {
+      "id": "sfx_dramatic_sting",
+      "type": "sound",
+      "file": "assets/sounds/dramatic_sting.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.9
+    },
+    {
+      "id": "sfx_footstep",
+      "type": "sound",
+      "file": "assets/sounds/footstep.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.14
+    },
+    {
+      "id": "sfx_door_open",
+      "type": "sound",
+      "file": "assets/sounds/door_open.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.48
+    },
+    {
+      "id": "sfx_door_slam",
+      "type": "sound",
+      "file": "assets/sounds/door_slam.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.35
+    },
+    {
+      "id": "sfx_falling_whistle",
+      "type": "sound",
+      "file": "assets/sounds/falling_whistle.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.95
+    },
+    {
+      "id": "sfx_surprise_boing",
+      "type": "sound",
+      "file": "assets/sounds/surprise_boing.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.65
+    },
+    {
+      "id": "sfx_awkward_silence",
+      "type": "sound",
+      "file": "assets/sounds/awkward_silence.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.75
+    },
+    {
+      "id": "sfx_notification_ding",
+      "type": "sound",
+      "file": "assets/sounds/notification_ding.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.55
+    },
+    {
+      "id": "sfx_whoosh",
+      "type": "sound",
+      "file": "assets/sounds/whoosh.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.42
+    },
+    {
+      "id": "sfx_cartoon_explosion",
+      "type": "sound",
+      "file": "assets/sounds/cartoon_explosion.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.85
+    },
+    {
+      "id": "sfx_glitch_zap",
+      "type": "sound",
+      "file": "assets/sounds/glitch_zap.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.4
+    },
+    {
+      "id": "sfx_room_ambience",
+      "type": "sound",
+      "file": "assets/sounds/room_ambience.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 2.0
+    },
+    {
+      "id": "sfx_chuckle_pop",
+      "type": "sound",
+      "file": "assets/sounds/chuckle_pop.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.38
+    }
+  ]
+}

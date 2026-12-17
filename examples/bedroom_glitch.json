@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "episode_id": "demo_bedroom_glitch",
+  "title": "Do Not Press The Cyan Cube",
+  "category": "horror_comedy",
+  "environment": "bedroom",
+  "intended_duration_sec": 22.0,
+  "random_seed": 777,
+  "characters": ["benny", "mia", "glitch"],
+  "events": [
+    {
+      "time": 0.0,
+      "character": "benny",
+      "animation": "jump",
+      "expression": "smile",
+      "dialogue": "Mia! Look what I found glowing on my gaming desk!",
+      "camera": "medium_shot",
+      "target_character": "mia",
+      "sound": "notification_ding"
+    },
+    {
+      "time": 3.4,
+      "character": "mia",
+      "animation": "facepalm",
+      "expression": "sarcastic",
+      "dialogue": "Benny, if it is humming in neon cyan, do NOT touch it.",
+      "camera": "close_up",
+      "target_character": "benny",
+      "sound": "awkward_silence"
+    },
+    {
+      "time": 7.0,
+      "character": "glitch",
+      "animation": "teleport",
+      "expression": "wide_eyed",
+      "dialogue": "Too late. Gravity subscription has officially expired.",
+      "camera": "dutch_angle",
+      "target_character": "benny",
+      "lighting": "glitch_neon",
+      "vfx": "glitch_burst",
+      "sound": "glitch_zap"
+    },
+    {
+      "time": 11.2,
+      "character": "benny",
+      "animation": "panic",
+      "expression": "panic",
+      "dialogue": "Why am I floating?! Mia help me!",
+      "camera": "snap_zoom",
+      "target_character": "mia",
+      "vfx": "exclamation_pop",
+      "sound": "surprise_boing"
+    },
+    {
+      "time": 14.6,
+      "character": "mia",
+      "animation": "use_phone",
+      "expression": "smug",
+      "dialogue": "Hold on, I am recording this for my group chat.",
+      "camera": "reaction_shot",
+      "target_character": "benny",
+      "sound": "chuckle_pop"
+    },
+    {
+      "time": 18.2,
+      "character": "benny",
+      "animation": "ragdoll",
+      "expression": "shock",
+      "dialogue": "My bed is NOT soft from this height!",
+      "camera": "wide_shot",
+      "vfx": "impact_stars",
+      "sound": "cartoon_impact",
+      "pause_after_sec": 1.0
+    }
+  ],
+  "metadata": {
+    "hook": "Benny touches a mysterious glowing cube in his bedroom",
+    "offline_demo": true
+  }
+}

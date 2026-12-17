@@ -23,10 +23,13 @@ youtube_token*.json
 config/secrets/
 secrets/
 
-# Database, Runtime Data, Outputs & Logs
+# Database, Runtime Data, Outputs, Binary Assets & Logs
 data/
 output/
 logs/
+assets/voices/*.onnx
+assets/voices/*.onnx.json
+assets/sounds/*.wav
 *.db
 *.sqlite
 *.sqlite3

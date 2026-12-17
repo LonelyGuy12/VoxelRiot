@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -360,6 +361,14 @@ class Repository:
         with self.db.session() as s:
             stmt = select(ProductionJobRecord).where(ProductionJobRecord.status == "running")
             for rec in s.scalars(stmt):
+                # Skip jobs owned by a currently alive local PID
+                if rec.lock_owner and rec.lock_owner.startswith("pid:"):
+                    try:
+                        owner_pid = int(rec.lock_owner.split(":", 1)[1])
+                        os.kill(owner_pid, 0)
+                        continue
+                    except (OSError, ValueError):
+                        pass
                 rec.status = "pending_resume"
                 rec.lock_owner = None
                 rec.active_agent = None

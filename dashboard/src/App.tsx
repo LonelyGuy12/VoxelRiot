@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import {
   Activity,
+  Award,
   BarChart3,
   Bot,
   Box,
   CheckCircle2,
   Clapperboard,
+  Cpu,
   Film,
   Globe2,
   Layers,
@@ -41,6 +43,12 @@ import {
   type JobItem,
   type OverviewData,
 } from './api'
+import { AIControlCenter } from './components/AIControlCenter'
+import {
+  QualityCenterPanel,
+  RenderStudioPanel,
+  VoicePreviewButton,
+} from './components/RenderAndQualityStudio'
 
 type TabId =
   | 'overview'
@@ -48,6 +56,9 @@ type TabId =
   | 'episodes'
   | 'characters'
   | 'environments'
+  | 'ai'
+  | 'render'
+  | 'quality'
   | 'analytics'
   | 'settings'
 
@@ -247,8 +258,11 @@ export default function App() {
 
   const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Overview', icon: <Activity className="w-4 h-4" /> },
-    { id: 'pipeline', label: 'Pipeline', icon: <Layers className="w-4 h-4" /> },
+    { id: 'pipeline', label: 'Production Monitor', icon: <Layers className="w-4 h-4" /> },
     { id: 'episodes', label: 'Episode Library', icon: <Film className="w-4 h-4" /> },
+    { id: 'ai', label: 'AI Control Center', icon: <Cpu className="w-4 h-4" /> },
+    { id: 'render', label: 'Render Studio', icon: <Clapperboard className="w-4 h-4" /> },
+    { id: 'quality', label: 'Quality Center', icon: <Award className="w-4 h-4" /> },
     { id: 'characters', label: 'Character Studio', icon: <Users className="w-4 h-4" /> },
     { id: 'environments', label: 'Environment Studio', icon: <Globe2 className="w-4 h-4" /> },
     { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
@@ -712,15 +726,27 @@ export default function App() {
                     </span>
                   </div>
                   <p className="text-xs text-zinc-300">{ch.personality}</p>
-                  <div className="text-[11px] text-zinc-400">
-                    Accessories: {ch.appearance.accessories.join(', ') || 'none'} • Expressions:{' '}
-                    {ch.supported_expressions.length} • Animations: {ch.supported_animations.length}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="text-[11px] text-zinc-400">
+                      Accessories: {ch.appearance.accessories.join(', ') || 'none'} • Expressions:{' '}
+                      {ch.supported_expressions.length} • Animations: {ch.supported_animations.length}
+                    </div>
+                    <VoicePreviewButton characterId={ch.id} onToast={showToast} />
                   </div>
                 </div>
               ))}
             </div>
           </div>
         )}
+
+        {/* AI CONTROL CENTER */}
+        {tab === 'ai' && <AIControlCenter onToast={showToast} />}
+
+        {/* RENDER STUDIO */}
+        {tab === 'render' && <RenderStudioPanel onToast={showToast} />}
+
+        {/* QUALITY CENTER */}
+        {tab === 'quality' && <QualityCenterPanel />}
 
         {/* ENVIRONMENT STUDIO */}
         {tab === 'environments' && (

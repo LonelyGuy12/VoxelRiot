@@ -17,7 +17,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from voxelriot import __version__
+from voxelriot.ai.router import build_ai_router
 from voxelriot.analytics.tracker import AnalyticsEngine
+from voxelriot.audio.tts import TTSEngine
 from voxelriot.core.config import (
     AppConfig,
     ensure_within,
@@ -26,7 +28,9 @@ from voxelriot.core.config import (
 from voxelriot.core.orchestrator import ProductionOrchestrator
 from voxelriot.database.repository import Repository
 from voxelriot.publishing.youtube import YouTubePublisher
+from voxelriot.rendering.backend import list_backend_capabilities
 from voxelriot.scheduler.runner import AutonomousScheduler
+from voxelriot.utils.benchmark import run_benchmark
 from voxelriot.utils.logging import (
     get_recent_logs,
     register_log_listener,
@@ -39,6 +43,26 @@ class GenerateRequest(BaseModel):
     theme_hint: str | None = None
     preview: bool = False
     offline: bool = False
+    preset: str | None = None
+    duration_preset: str | None = None
+    revision_gate: bool = False
+
+
+class ProviderKeyRequest(BaseModel):
+    api_key: str
+
+
+class AIConfigPatchRequest(BaseModel):
+    mode: str | None = None
+    zero_cost_mode: bool | None = None
+    allow_paid_models: bool | None = None
+    fallback_order: list[str] | None = None
+    providers: dict[str, Any] | None = None
+    agents: dict[str, Any] | None = None
+
+
+class BenchmarkRequest(BaseModel):
+    presets: list[str] = ["preview", "balanced"]
 
 
 class PublishRequest(BaseModel):
@@ -51,6 +75,8 @@ class KillSwitchRequest(BaseModel):
 
 class SettingsPatchRequest(BaseModel):
     ollama: dict[str, Any] | None = None
+    ai: dict[str, Any] | None = None
+    render: dict[str, Any] | None = None
     video: dict[str, Any] | None = None
     tts: dict[str, Any] | None = None
     scheduler: dict[str, Any] | None = None
@@ -91,6 +117,7 @@ def create_app(
     scheduler: AutonomousScheduler | None = None,
 ) -> FastAPI:
     hub = _EventHub()
+    ai_router = build_ai_router(cfg, repo=repo)
     active_scheduler = scheduler or AutonomousScheduler(cfg, repo, event_callback=hub.publish_sync)
     if scheduler is None:
         active_scheduler.start(enable_autonomous=False)
@@ -172,6 +199,13 @@ def create_app(
                 "dry_runs": sum(1 for p in pub_records if p.dry_run),
             },
             "analytics": analytics,
+            "ai": {
+                "mode": cfg.ai.mode,
+                "zero_cost_mode": cfg.ai.zero_cost_mode,
+                "allow_paid_models": cfg.ai.allow_paid_models,
+                "usage": ai_router.usage_tracker.summary(),
+            },
+            "render": cfg.render.model_dump(),
             "publishing_policy": {
                 "publishing_enabled": cfg.publishing.publishing_enabled,
                 "dry_run": cfg.publishing.dry_run,
@@ -303,6 +337,9 @@ def create_app(
                     preview=req.preview,
                     offline=req.offline,
                     job_id=job_id,
+                    preset_override=req.preset,
+                    duration_preset=req.duration_preset,
+                    preview_revision_gate=req.revision_gate,
                 )
             except Exception as exc:
                 hub.publish_sync({"type": "job_error", "job_id": job_id, "error": str(exc)})
@@ -393,6 +430,8 @@ def create_app(
         pub = YouTubePublisher(cfg, repo)
         return {
             "ollama": cfg.ollama.model_dump(),
+            "ai": cfg.ai.model_dump(),
+            "render": cfg.render.model_dump(),
             "video": cfg.video.model_dump(),
             "tts": cfg.tts.model_dump(),
             "scheduler": cfg.scheduler.model_dump(),
@@ -402,8 +441,171 @@ def create_app(
                 "client_secrets_present": pub.client_secrets_path.exists(),
                 "oauth_token_present": pub.token_path.exists(),
                 "youtube_api_key_configured": bool(cfg.env_settings.youtube_api_key),
+                "groq_key": ai_router.secrets.status_summary("groq"),
+                "openrouter_key": ai_router.secrets.status_summary("openrouter"),
+                "openai_compatible_key": ai_router.secrets.status_summary("openai_compatible"),
             },
         }
+
+    # --- VoxelRiot 2.0 AI Control Center, Render Studio, Voice Preview & Quality Center ---
+
+    def _serialize_ai_state(refresh_models: bool = False) -> dict[str, Any]:
+        health_map = {
+            h.provider: h.model_dump(mode="json")
+            for h in ai_router.provider_health_list(refresh_models=refresh_models)
+        }
+        providers_out: list[dict[str, Any]] = []
+        for pname, pcfg in cfg.ai.providers.items():
+            prov_obj = ai_router.providers.get(pname)
+            cached = ai_router.registry.cached_models(pname) if prov_obj else []
+            providers_out.append(
+                {
+                    "name": pname,
+                    "config": pcfg.model_dump(),
+                    "capabilities": prov_obj.capabilities().model_dump() if prov_obj else {},
+                    "secret": ai_router.secrets.status_summary(pname)
+                    if pname != "ollama"
+                    else {"configured": True, "source": "local", "masked_preview": ""},
+                    "health": health_map.get(pname, {}),
+                    "daily_requests_used": ai_router.usage_tracker.get_daily_requests(pname),
+                    "models": [m.model_dump(exclude={"raw_metadata"}) for m in cached],
+                }
+            )
+        return {
+            "mode": cfg.ai.mode,
+            "zero_cost_mode": cfg.ai.zero_cost_mode,
+            "allow_paid_models": cfg.ai.allow_paid_models,
+            "fallback_order": cfg.ai.fallback_order,
+            "providers": providers_out,
+            "agents": {k: v.model_dump() for k, v in cfg.ai.agents.items()},
+            "usage": ai_router.usage_tracker.summary(),
+        }
+
+    @app.get("/api/ai/providers")
+    def get_ai_providers(refresh: bool = False) -> dict[str, Any]:
+        return _serialize_ai_state(refresh_models=refresh)
+
+    @app.post("/api/ai/providers/{provider}/key")
+    def update_ai_provider_key(provider: str, req: ProviderKeyRequest) -> dict[str, Any]:
+        if provider not in cfg.ai.providers:
+            raise HTTPException(status_code=404, detail=f"Unknown provider '{provider}'")
+        backend_used = ai_router.secrets.set_key(provider, req.api_key)
+        ai_router.guards[provider].reset_circuit()
+        return {
+            "provider": provider,
+            "storage_backend": backend_used,
+            "secret": ai_router.secrets.status_summary(provider),
+        }
+
+    @app.post("/api/ai/providers/{provider}/test")
+    def test_ai_provider(provider: str) -> dict[str, Any]:
+        return ai_router.test_provider(provider)
+
+    @app.post("/api/ai/providers/{provider}/models/refresh")
+    def refresh_ai_provider_models(provider: str) -> dict[str, Any]:
+        prov = ai_router.providers.get(provider)
+        if prov is None:
+            raise HTTPException(status_code=404, detail=f"Unknown provider '{provider}'")
+        try:
+            models = ai_router.registry.refresh(prov)
+            return {
+                "ok": True,
+                "provider": provider,
+                "models": [m.model_dump(exclude={"raw_metadata"}) for m in models],
+            }
+        except Exception as exc:
+            return {"ok": False, "provider": provider, "error": str(exc), "models": []}
+
+    @app.patch("/api/ai/config")
+    def patch_ai_config(req: AIConfigPatchRequest) -> dict[str, Any]:
+        patch = {k: v for k, v in req.model_dump().items() if v is not None}
+        if patch:
+            save_runtime_overrides(cfg, {"ai": patch})
+            ai_router.sync_provider_configs()
+        return _serialize_ai_state(refresh_models=False)
+
+    @app.get("/api/render/studio")
+    def get_render_studio() -> dict[str, Any]:
+        caps = list_backend_capabilities(cfg)
+        runs = [
+            {
+                "id": b.id,
+                "preset": b.preset,
+                "backend": b.backend,
+                "resolution": b.resolution,
+                "fps": b.fps,
+                "tts_ms": b.tts_ms,
+                "render_ms": b.render_ms,
+                "render_fps": b.render_fps,
+                "encode_ms": b.encode_ms,
+                "total_ms": b.total_ms,
+                "peak_ram_mb": b.peak_ram_mb,
+                "free_disk_gb": b.free_disk_gb,
+                "created_at": b.created_at.isoformat() if b.created_at else None,
+            }
+            for b in repo.list_benchmark_runs(limit=20)
+        ]
+        return {"config": cfg.render.model_dump(), "capabilities": caps, "benchmarks": runs}
+
+    @app.post("/api/render/benchmark")
+    def trigger_render_benchmark(req: BenchmarkRequest) -> dict[str, Any]:
+        rows = run_benchmark(cfg, repo, presets=req.presets, trim_duration_sec=3.0)
+        return {"completed": True, "results": rows}
+
+    @app.post("/api/characters/{character_id}/voice-preview")
+    def preview_character_voice(character_id: str) -> dict[str, Any]:
+        if character_id not in cfg.characters:
+            raise HTTPException(status_code=404, detail="Unknown character")
+        tts = TTSEngine(cfg, repo=repo)
+        cdef = cfg.characters[character_id]
+        res = tts.synthesize(
+            character_id,
+            f"Hi! I am {cdef.display_name} from Blockheads.exe!",
+        )
+        prev_dir = cfg.resolve_path(cfg.paths.output_dir) / "previews"
+        prev_dir.mkdir(parents=True, exist_ok=True)
+        out_wav = prev_dir / f"voice_{character_id}.wav"
+        out_wav.write_bytes(res.audio_path.read_bytes())
+        return {
+            "character_id": character_id,
+            "provider": res.provider,
+            "duration_sec": res.duration_sec,
+            "audio_url": f"/api/media/previews/{out_wav.name}",
+        }
+
+    @app.get("/api/quality/inspections")
+    def list_quality_inspections(limit: int = 30) -> list[dict[str, Any]]:
+        out_root = cfg.resolve_path(cfg.paths.output_dir).resolve()
+        rows = repo.list_visual_inspections(limit=limit)
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            frame_urls: list[str] = []
+            for fp_str in r.frame_paths_json:
+                try:
+                    fp = Path(fp_str).resolve()
+                    if fp.exists() and out_root in fp.parents:
+                        rel = fp.relative_to(out_root).as_posix()
+                        frame_urls.append(f"/api/media/{rel}")
+                except Exception:
+                    pass
+            out.append(
+                {
+                    "id": r.id,
+                    "episode_id": r.episode_id,
+                    "revision_attempt": r.revision_attempt,
+                    "total_score": r.total_score,
+                    "verdict": r.verdict,
+                    "category_scores": r.category_scores_json,
+                    "defects": r.defects_json,
+                    "repair_actions": r.repair_actions_json,
+                    "frame_urls": frame_urls,
+                    "vision_provider": r.vision_provider,
+                    "vision_model": r.vision_model,
+                    "vision_notes": r.vision_notes,
+                    "created_at": r.created_at.isoformat() if r.created_at else None,
+                }
+            )
+        return out
 
     @app.patch("/api/settings")
     def patch_settings(req: SettingsPatchRequest) -> dict[str, Any]:

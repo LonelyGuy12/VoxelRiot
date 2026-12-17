@@ -32,3 +32,33 @@ Visual & Architectural Audit of V1:
 10. **Phase 10 — Acceptance Demonstration Episodes**: Generate, preview-inspect, revise, and visually compare Episode A (School Comedy), Episode B (Horror Comedy), and Episode C (Outdoor Friendship Comedy) in `output/demos/`.
 11. **Phase 11 — Defect Resolution & Optimization**: Fix defects discovered during visual frame inspection and verify disk cleanup / stability.
 12. **Phase 12 — Documentation & Full Regression Suite**: Update all 7 project docs, run `ruff` and full `pytest` suite, and commit cleanly on `main`.
+
+---
+
+# VoxelRiot 3.0 Upgrade Plan — Reference-Driven Machinima Engine
+
+> **Objective:** Elevate VoxelRiot from short procedural cube dialogues (`15–45s`) into an autonomous multi-location, narration + dialogue Roblox-style machinima studio capable of `90–150s` visually expressive stories benchmarked against `docs/REFERENCE_ANALYSIS.md` at `₹0` additional cost.
+
+## Target Production Constraints & Environment
+- **Host Constraints:** macOS Apple M4 (`16 GB` RAM), Godot `4.8.stable` (`Forward+` Metal), FFmpeg `8.0.1`, Ollama `0.16.3` (`qwen2.5:7b`), Piper TTS (`en_US-lessac-medium`, `en_US-amy-medium`), **no `blender` binary installed**, **~3.5–4.7 GiB free disk**.
+- **Asset Strategy:** Use deterministic Python (`Pillow` + `NumPy`) procedural clothing/wallpaper/face-decal PNG texture factories + beveled Godot R15 rigs + `MultiMeshInstance3D` crowd NPCs + procedural glTF/ArrayMesh builders (plus optional headless Blender adapter script when `blender` exists). Never stall waiting for external downloads or paid packs.
+- **Cost Policy:** `zero_cost_mode: true`, `allow_paid_models: false` untouched.
+
+## VoxelRiot 3.0 Implementation Phases
+1. **Phase 1 — Reference Benchmark Analysis (`docs/REFERENCE_ANALYSIS.md`)**: Measure cuts, aspect (`720x960` 3:4 @ 60 FPS), saturation/luma, subtitle box coordinates, avatar cloth/face treatments, transformations, crowds, and VFX.
+2. **Phase 2 — Procedural Asset Factory & Modular R15 Avatar Overhaul (`voxelriot/assets/`, `godot/scripts/character_rig.gd`)**:
+   - Generate crisp Pillow PNG clothing textures (seams, hoodie folds, collars, jackets, pockets, ties, badges, striped shoes), 15 transparent 2D cartoon face decal sheets (`neutral` → `exaggerated_comedy`), and room material textures into `assets/textures/` with `assets/manifest.json`.
+   - Rebuild `character_rig.gd` with articulated multi-joint proportions, modular outfit/hair/accessory swapping, persistent appearance specs, eye tracking, blinking, and speech-only visemes (zero mouth flap during external narration).
+3. **Phase 3 — Character Transformation Engine & 20+ VFX Registry (`character_rig.gd`, `vfx_manager.gd`)**:
+   - Implement `14` transformation states (`shadow_silhouette` w/ glowing grin/eyes, `glowing_body`, `electrified`, `giant`, `miniature`, `ghost`, `robot`, `fire_powered`, `ice_powered`, `energy_powered`, `costume`, `dirt_damage`, `invisible`, `magic`).
+   - Expand `vfx_manager.gd` with light pillars, spiky radial comic bursts, lightning bolts, ground cracks, flying debris chunks, 4-pt star sparkles, shockwave rings, particles, speed lines, and safe lighting flashes.
+4. **Phase 4 — Environment Library, Prop Anchors, Crowd Simulator, Vehicles, Animals & 50+ Animations**:
+   - Expand `environment_builder.gd` across all 29 named residential/school/commercial/outdoor/special sets with persistent room seeds and semantic prop anchors (`17` interactions).
+   - Add `crowd_manager.gd` (`MultiMeshInstance3D` + simplified foreground seats for 10–300 NPCs), `vehicle_animal_builder.gd` (`car`, `van`, `truck`, `bus`, `police_car`, `cat`, `dog`, `bird`), and expand `ANIMATION_REGISTRY.md` (`50+` clips).
+5. **Phase 5 — Narrative Engine, Story Bible & Hierarchical Shot Compiler (`voxelriot/story/`, `voxelriot/timeline/`)**:
+   - Add `StoryBible` persistence (`story_bible.py`), 90–150s narration-driven Writers' Room prompts enforcing visual action on every narrated beat, Schema `3.0` (`Episode -> Scene -> Shot -> Tracks`), and automatic `CapabilityRegistry` asset-gap checking/resolution.
+6. **Phase 6 — Reference Subtitles, Multi-Track Audio & Shot-Level Caching (`captions.py`, `sfx.py`, `shot_renderer.py`)**:
+   - Implement `reference_style` ASS captions (centered mid-lower safe zone, bold white + thick stroke, 1–3 word chunks, optional yellow highlight badges).
+   - Add segmented narration sync, crowd/transform/foley SFX, and **per-shot seed caching + isolated single-shot re-rendering + 3:4 / 9:16 framing adapters**.
+7. **Phase 7–10 — Visual Supervisor, Dashboard Studios, Stress-Test Episode & Documentation**:
+   - Extend `visual_inspector.py` & React UI (`Reference Studio`, `Asset Studio`, `Storyboard Studio`, `Render Studio`), render *"The Kid Who Accidentally Became a Human Wi-Fi Router"* (90–150s), inspect frames honestly vs reference, document in all 9 markdown files, run `ruff` + `pytest`, and commit cleanly on `main`.

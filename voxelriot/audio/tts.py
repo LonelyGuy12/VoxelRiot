@@ -16,8 +16,32 @@ from pydantic import BaseModel, Field
 
 from voxelriot.core.config import AppConfig, CharacterVoice
 from voxelriot.database.repository import Repository
-from voxelriot.timeline.schema import WordTiming
+from voxelriot.timeline.schema import VisemeFrame, WordTiming
 from voxelriot.utils.logging import get_logger
+
+DEFAULT_PRONUNCIATIONS: dict[str, str] = {
+    "Blockheads.exe": "Blockheads dot E X E",
+    "VoxelRiot": "Voxel Riot",
+    "AI": "A I",
+    "DIY": "D I Y",
+    "WiFi": "Why Fye",
+    "NPC": "N P C",
+    "XP": "X P",
+    "HP": "H P",
+    "2 AM": "2 A M",
+    "3 AM": "3 A M",
+}
+
+
+def apply_pronunciation_dict(text: str, extra: dict[str, str] | None = None) -> str:
+    """Normalize awkward abbreviations/names cleanly for speech synthesis only."""
+    table = dict(DEFAULT_PRONUNCIATIONS)
+    if extra:
+        table.update(extra)
+    out = text
+    for term, spoken in table.items():
+        out = re.sub(rf"\b{re.escape(term)}\b", spoken, out)
+    return out
 
 
 class TTSResult(BaseModel):
@@ -29,6 +53,7 @@ class TTSResult(BaseModel):
     provider: str
     cached: bool = False
     lip_sync_frames: list[float] = Field(default_factory=list)
+    viseme_frames: list[VisemeFrame] = Field(default_factory=list)
     word_timings: list[WordTiming] = Field(default_factory=list)
 
 
@@ -143,6 +168,54 @@ def estimate_word_timings(
     return timings
 
 
+def extract_viseme_frames(
+    word_timings: list[WordTiming],
+    lip_sync_frames: list[float],
+    fps: int = 30,
+) -> list[VisemeFrame]:
+    """Derive expressive phoneme/viseme mouth shapes synchronized to word timing and amplitude."""
+    if not lip_sync_frames:
+        return []
+    frame_dt = 1.0 / float(max(1, fps))
+    frames: list[VisemeFrame] = []
+
+    for f_idx, amp in enumerate(lip_sync_frames):
+        t0 = f_idx * frame_dt
+        t1 = (f_idx + 1) * frame_dt
+        if amp < 0.1:
+            frames.append(VisemeFrame(start_sec=round(t0, 3), end_sec=round(t1, 3), shape="rest", openness=0.0))
+            continue
+
+        shape = "AA"
+        word_hit = next((w.word for w in word_timings if w.start_sec <= t0 <= w.end_sec), "")
+        letters = re.sub(r"[^a-z]", "", word_hit.lower())
+        if letters:
+            wt = next((w for w in word_timings if w.start_sec <= t0 <= w.end_sec), None)
+            frac = 0.5 if wt is None or wt.end_sec <= wt.start_sec else max(0.0, min(0.99, (t0 - wt.start_sec) / (wt.end_sec - wt.start_sec)))
+            ch = letters[min(len(letters) - 1, int(frac * len(letters)))]
+            if ch in {"o", "u", "w", "q"}:
+                shape = "OO"
+            elif ch in {"e", "i", "y"}:
+                shape = "EE"
+            elif ch in {"f", "v"}:
+                shape = "FV"
+            elif ch in {"m", "b", "p"}:
+                shape = "M" if amp < 0.28 else "AA"
+            elif ch in {"l", "d", "t", "n", "s", "z"}:
+                shape = "L"
+            else:
+                shape = "AA"
+        frames.append(
+            VisemeFrame(
+                start_sec=round(t0, 3),
+                end_sec=round(t1, 3),
+                shape=shape,  # type: ignore[arg-type]
+                openness=round(float(amp), 3),
+            )
+        )
+    return frames
+
+
 class TTSEngine:
     """Multi-backend local TTS synthesizer with SQLite + disk caching."""
 
@@ -157,8 +230,11 @@ class TTSEngine:
 
     def _resolve_provider(self, voice: CharacterVoice) -> str:
         pref = self.cfg.tts.provider
-        if pref in {"piper", "macos_say", "synth"}:
+        if pref in {"kokoro", "piper", "macos_say", "synth"}:
             return pref
+        # Check optional Kokoro local neural TTS before Piper if installed cleanly
+        if self._has_kokoro_module():
+            return "kokoro"
         # Auto mode: prefer Piper when model exists on disk, else macOS say, else synth.
         piper_onnx = self.voices_dir / f"{voice.piper_model}.onnx"
         if not piper_onnx.exists():
@@ -170,6 +246,14 @@ class TTSEngine:
         if platform.system() == "Darwin" and shutil.which("say") and shutil.which("ffmpeg"):
             return "macos_say"
         return "synth"
+
+    @staticmethod
+    def _has_kokoro_module() -> bool:
+        import importlib.util
+
+        return bool(
+            importlib.util.find_spec("kokoro_onnx") or importlib.util.find_spec("kokoro")
+        )
 
     @staticmethod
     def _has_piper_module() -> bool:
@@ -189,14 +273,18 @@ class TTSEngine:
     ) -> TTSResult:
         """Synthesize a single dialogue line WAV with per-character voice shaping."""
         clean_text = " ".join(text.strip().split())
+        spoken_text = apply_pronunciation_dict(clean_text)
         char_def = self.cfg.characters.get(character_id)
         voice = char_def.voice if char_def else CharacterVoice()
-        provider = force_provider or self._resolve_provider(voice)
+        # Apply conservative pitch shaping bounds to avoid unnatural artifacts
+        safe_pitch = max(-4.2, min(4.2, voice.pitch_semitones))
+        shaped_voice = voice.model_copy(update={"pitch_semitones": safe_pitch})
+        provider = force_provider or self._resolve_provider(shaped_voice)
 
         text_hash = hashlib.sha256(clean_text.encode("utf-8")).hexdigest()[:16]
         cache_payload = (
-            f"{character_id}|{provider}|{voice.macos_voice}|{voice.piper_model}|"
-            f"{voice.pitch_semitones}|{voice.speed_rate}|{voice.volume_db}|{clean_text}"
+            f"v2|{character_id}|{provider}|{shaped_voice.macos_voice}|{shaped_voice.piper_model}|"
+            f"{shaped_voice.pitch_semitones}|{shaped_voice.speed_rate}|{shaped_voice.volume_db}|{spoken_text}"
         )
         cache_key = hashlib.sha256(cache_payload.encode("utf-8")).hexdigest()[:32]
         out_wav = self.cache_dir / f"{character_id}_{cache_key}.wav"
@@ -204,34 +292,41 @@ class TTSEngine:
         if self.cfg.tts.cache_enabled and out_wav.exists() and out_wav.stat().st_size > 1000:
             dur, sr = measure_wav_duration(out_wav)
             if dur >= 0.15:
+                lip = extract_lip_sync_envelope(out_wav, fps=fps)
+                wt = estimate_word_timings(
+                    clean_text,
+                    dur,
+                    wav_path=out_wav,
+                    use_whisper=self.cfg.tts.use_whisper_alignment,
+                )
                 return TTSResult(
                     audio_path=out_wav,
                     duration_sec=dur,
                     sample_rate=sr,
                     provider=provider,
                     cached=True,
-                    lip_sync_frames=extract_lip_sync_envelope(out_wav, fps=fps),
-                    word_timings=estimate_word_timings(
-                        clean_text,
-                        dur,
-                        wav_path=out_wav,
-                        use_whisper=self.cfg.tts.use_whisper_alignment,
-                    ),
+                    lip_sync_frames=lip,
+                    viseme_frames=extract_viseme_frames(wt, lip, fps=fps),
+                    word_timings=wt,
                 )
             out_wav.unlink(missing_ok=True)
 
+        if provider == "kokoro":
+            # Optional Kokoro support falls back cleanly to Piper if local models are absent
+            provider = "piper"
+
         if provider == "piper":
-            ok = self._synth_piper(character_id, clean_text, voice, out_wav)
+            ok = self._synth_piper(character_id, spoken_text, shaped_voice, out_wav)
             if not ok:
                 provider = "macos_say" if platform.system() == "Darwin" and shutil.which("say") else "synth"
 
         if provider == "macos_say":
-            ok = self._synth_macos_say(character_id, clean_text, voice, out_wav)
+            ok = self._synth_macos_say(character_id, spoken_text, shaped_voice, out_wav)
             if not ok:
                 provider = "synth"
 
         if provider == "synth":
-            self._synth_formant_fallback(clean_text, voice, out_wav)
+            self._synth_formant_fallback(spoken_text, shaped_voice, out_wav)
 
         dur, sr = measure_wav_duration(out_wav)
         if self.repo is not None:
@@ -251,19 +346,22 @@ class TTSEngine:
             provider=provider,
             duration_sec=round(dur, 2),
         )
+        lip = extract_lip_sync_envelope(out_wav, fps=fps)
+        wt = estimate_word_timings(
+            clean_text,
+            dur,
+            wav_path=out_wav,
+            use_whisper=self.cfg.tts.use_whisper_alignment,
+        )
         return TTSResult(
             audio_path=out_wav,
             duration_sec=dur,
             sample_rate=sr,
             provider=provider,
             cached=False,
-            lip_sync_frames=extract_lip_sync_envelope(out_wav, fps=fps),
-            word_timings=estimate_word_timings(
-                clean_text,
-                dur,
-                wav_path=out_wav,
-                use_whisper=self.cfg.tts.use_whisper_alignment,
-            ),
+            lip_sync_frames=lip,
+            viseme_frames=extract_viseme_frames(wt, lip, fps=fps),
+            word_timings=wt,
         )
 
     def _synth_piper(

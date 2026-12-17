@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from voxelriot.agents.llm import LLMGenerationError, OllamaClient
+from voxelriot.agents.llm import LLMGenerationError, OllamaClient, RoutedLLMClient
 from voxelriot.agents.models import (
     ComedyScript,
     ConceptBatch,
@@ -27,6 +27,12 @@ from voxelriot.agents.sanitization import (
     jaccard_similarity,
     sanitize_external_text,
 )
+from voxelriot.agents.writers_room import (
+    CinematographerDirectorAgent,
+    ComedyWriterAgent,
+    HeadWriterAgent,
+)
+from voxelriot.ai.router import AIRouter
 from voxelriot.core.config import AppConfig
 from voxelriot.database.repository import Repository
 from voxelriot.timeline.schema import (
@@ -501,12 +507,17 @@ def run_creative_pipeline(
     analytics_guidance: str = "No prior analytics yet; explore varied character dynamics.",
     offline: bool = False,
     seed: int | None = None,
+    duration_preset: str | None = None,
+    category_hint: str | None = None,
+    environment_hint: str | None = None,
+    router: AIRouter | None = None,
 ) -> tuple[ComedyScript, EpisodeDraftTimeline, PublishingMetadata, int]:
-    """Run Trend -> Ideation -> Evaluation -> Script -> Critique -> Direction -> Metadata."""
+    """Run Trend -> Writers' Room (Ideation, Evaluation, Script, Critique, Storyboard/Continuity) -> Metadata."""
     from voxelriot.story.generator import OfflineStoryGenerator
 
     ep_seed = seed if seed is not None else int(datetime.now(timezone.utc).timestamp()) % 100000
     episode_id = f"ep_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+    preset = duration_preset or getattr(cfg.video, "duration_preset", "standard")
 
     trend_agent = TrendResearcherAgent(cfg, repo)
     trends = trend_agent.research(theme_hint=theme_hint)
@@ -523,35 +534,46 @@ def run_creative_pipeline(
             payoff="Absurd punchline reaction",
             characters_json=script.characters,
             environment_id=script.environment,
-            score=70.0,
+            score=78.0,
             selected=True,
         )
-        llm_client: OllamaClient | None = None
+        llm_client: RoutedLLMClient | None = None
     else:
-        llm_client = OllamaClient(cfg)
-        writer = CreativeWriterAgent(cfg, repo, llm_client)
-        evaluator = IdeaEvaluatorAgent(cfg, repo, llm_client)
-        scripter = ScriptwriterAgent(cfg, repo, llm_client)
-        critic = ScriptCriticAgent(cfg, repo, llm_client)
+        llm_client = RoutedLLMClient(cfg, repo=repo, router=router)
+        head_writer = HeadWriterAgent(cfg, repo, llm_client)
+        evaluator = IdeaEvaluatorAgent(cfg, repo, llm_client)  # type: ignore[arg-type]
+        comedy_writer = ComedyWriterAgent(cfg, repo, llm_client)
+        critic = ScriptCriticAgent(cfg, repo, llm_client)  # type: ignore[arg-type]
 
-        batch = writer.generate_concepts(trends, analytics_guidance, seed=ep_seed)
+        batch = head_writer.pitch_concepts(
+            trends,
+            analytics_guidance,
+            seed=ep_seed,
+            duration_preset=preset,
+            category_hint=category_hint,
+            environment_hint=environment_hint,
+        )
         chosen, idea_id = evaluator.evaluate_and_select(batch)
 
         revision_feedback = ""
-        script = scripter.write_script(chosen)
+        script = comedy_writer.write_script(chosen, duration_preset=preset)
         approved = False
         revisions = 0
-        for attempt in range(3):
+        for _attempt in range(3):
             critique = critic.review(script)
             if critique.approved and critique.policy_safe:
                 approved = True
                 break
             revisions += 1
             revision_feedback = critique.revision_instructions or "; ".join(critique.issues)
-            script = scripter.write_script(chosen, revision_feedback=revision_feedback)
+            script = comedy_writer.write_script(
+                chosen, duration_preset=preset, revision_feedback=revision_feedback
+            )
 
         if not approved:
-            raise LLMGenerationError(f"Script failed critic review after {revisions} revisions: {revision_feedback}")
+            raise LLMGenerationError(
+                f"Script failed critic review after {revisions} revisions: {revision_feedback}"
+            )
 
     script_json = script.model_dump()
     script_hash = hashlib.sha256(json.dumps(script_json, sort_keys=True).encode("utf-8")).hexdigest()
@@ -566,9 +588,9 @@ def run_creative_pipeline(
         critic_approved=True,
     )
 
-    director = AnimationDirectorAgent(cfg, repo)
-    draft = director.direct(script, episode_id=episode_id, seed=ep_seed)
+    director = CinematographerDirectorAgent(cfg, repo, llm=llm_client)
+    draft = director.build_storyboard_and_timeline(script, episode_id=episode_id, seed=ep_seed)
 
-    pub_agent = PublisherAgent(cfg, repo, llm=llm_client)
+    pub_agent = PublisherAgent(cfg, repo, llm=llm_client)  # type: ignore[arg-type]
     pub_meta = pub_agent.generate_metadata(script, episode_id=episode_id)
     return script, draft, pub_meta, script_id

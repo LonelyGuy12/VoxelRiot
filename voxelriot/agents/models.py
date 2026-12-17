@@ -50,14 +50,18 @@ class IdeaEvaluationResult(BaseModel):
 
 class DialogueLineDraft(BaseModel):
     character: str
-    dialogue: str = Field(..., min_length=2, max_length=240)
+    dialogue: str = Field(..., min_length=2, max_length=260)
     animation: str = "idle"
     expression: str = "neutral"
+    emotion: str = "neutral"
     camera: str = "medium_shot"
     target_character: str | None = None
+    listener_expression: str | None = None
+    listener_gesture: str | None = None
     sound: str | None = None
     vfx: str | None = None
     lighting: str | None = None
+    intensity: float = Field(default=1.0, ge=0.3, le=1.5)
     pause_after_sec: float = Field(default=0.25, ge=0.0, le=3.5)
 
 
@@ -65,9 +69,12 @@ class ComedyScript(BaseModel):
     title: str = Field(..., min_length=3, max_length=160)
     category: str
     environment: str
+    duration_preset: str = "standard"
+    style_preset: str = "cartoon_comedy"
     characters: list[str] = Field(..., min_length=1, max_length=5)
     hook: str = Field(..., min_length=4, max_length=400)
-    beats: list[DialogueLineDraft] = Field(..., min_length=4, max_length=16)
+    running_gag: str = ""
+    beats: list[DialogueLineDraft] = Field(..., min_length=4, max_length=18)
 
 
 class ScriptCritique(BaseModel):
@@ -75,7 +82,35 @@ class ScriptCritique(BaseModel):
     score: float = Field(..., ge=0.0, le=10.0)
     issues: list[str] = Field(default_factory=list)
     policy_safe: bool = True
+    comedy_punchup_notes: str = ""
     revision_instructions: str = ""
+
+
+class StoryboardShot(BaseModel):
+    beat_index: int
+    shot_type: str = "medium_shot"
+    camera_target: str | None = None
+    transition: str = "cut"
+    fov_deg: float = Field(default=46.0, ge=28.0, le=80.0)
+    dutch_deg: float = Field(default=0.0, ge=-22.0, le=22.0)
+    sound_cue: str | None = None
+    lighting_preset: str | None = None
+
+
+class StoryboardPlan(BaseModel):
+    style_preset: str = "cartoon_comedy"
+    shots: list[StoryboardShot] = Field(default_factory=list)
+
+
+class VisualCritiqueResult(BaseModel):
+    story_alignment_score: float = Field(default=8.0, ge=0.0, le=10.0)
+    visual_polish_score: float = Field(default=8.0, ge=0.0, le=10.0)
+    framing_score: float = Field(default=8.0, ge=0.0, le=10.0)
+    expression_score: float = Field(default=8.0, ge=0.0, le=10.0)
+    lighting_score: float = Field(default=8.0, ge=0.0, le=10.0)
+    defects: list[str] = Field(default_factory=list)
+    suggested_repairs: list[str] = Field(default_factory=list)
+    summary: str = ""
 
 
 class PublishingMetadata(BaseModel):

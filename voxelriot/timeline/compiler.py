@@ -17,21 +17,43 @@ from voxelriot.timeline.schema import (
     EXPRESSION_IDS,
     LIGHTING_PRESETS,
     SFX_IDS,
+    STYLE_PRESETS,
     TRANSITION_IDS,
     VFX_IDS,
     AnimationKeyframe,
     AudioSfxCue,
+    CameraKeyframe,
     CompiledCharacterSetup,
     CompiledDialogueLine,
     CompiledManifest,
     EpisodeDraftTimeline,
     ExpressionKeyframe,
-    CameraKeyframe,
     LightingKeyframe,
+    ReactionKeyframe,
+    ShotListItem,
     TransitionCue,
     VfxCue,
+    VisualStyleConfig,
 )
 from voxelriot.utils.logging import get_logger
+
+PRESET_SPECS: dict[str, tuple[int, int, int]] = {
+    "preview": (540, 960, 24),
+    "balanced": (1080, 1920, 30),
+    "high": (1080, 1920, 30),
+    "ultra": (1440, 2560, 30),
+}
+
+DEFAULT_LISTENER_REACTIONS: dict[str, tuple[str, str]] = {
+    "mr_block": ("skeptical", "stare_disbelief"),
+    "mia": ("sarcastic", "facepalm"),
+    "bob": ("smug", "laugh"),
+    "benny": ("wide_eyed", "recoil_shock"),
+    "glitch": ("confused", "double_take"),
+}
+
+STING_SOUNDS = {"dramatic_sting", "surprise_boing", "thunder_rumble", "cartoon_explosion", "cartoon_impact"}
+FOLEY_MOVEMENTS = {"walk", "run", "sprint", "sneak", "chase", "trip"}
 
 
 class TimelineCompilationError(ValueError):
@@ -96,15 +118,39 @@ class TimelineCompiler:
         draft: EpisodeDraftTimeline,
         preview: bool = False,
         output_manifest_path: Path | None = None,
+        preset_override: str | None = None,
     ) -> CompiledManifest:
         """Compile validated draft timeline into a deterministic frame-accurate production manifest."""
         self.validate_draft(draft)
         self.sfx.ensure_all_generated()
 
-        fps = self.cfg.video.preview_fps if preview else self.cfg.video.fps
-        width = self.cfg.video.preview_width if preview else self.cfg.video.width
-        height = self.cfg.video.preview_height if preview else self.cfg.video.height
+        active_preset = "preview" if preview else (preset_override or self.cfg.render.preset or "balanced")
+        preset_w, preset_h, preset_fps = PRESET_SPECS.get(active_preset, (1080, 1920, 30))
+        if preview:
+            fps = self.cfg.video.preview_fps
+            width = self.cfg.video.preview_width
+            height = self.cfg.video.preview_height
+        elif preset_override is None and active_preset in {"balanced", "high"}:
+            fps = self.cfg.video.fps
+            width = self.cfg.video.width
+            height = self.cfg.video.height
+        else:
+            width, height, fps = preset_w, preset_h, preset_fps
+
         env_def = self.cfg.environments[draft.environment]
+
+        # Resolve art-direction visual style preset
+        style_key = draft.style_preset
+        if style_key not in STYLE_PRESETS:
+            if draft.category in {"horror_comedy", "supernatural_comedy"}:
+                style_key = "spooky_cartoons"
+            elif draft.category in {"family_comedy", "everyday_relatable"}:
+                style_key = "cozy_slice"
+            elif draft.category in {"chaotic_adventures", "gaming_comedy"}:
+                style_key = "high_chaos"
+            else:
+                style_key = "cartoon_comedy"
+        visual_style = VisualStyleConfig(**STYLE_PRESETS.get(style_key, STYLE_PRESETS["cartoon_comedy"]))
 
         # 1. Assign non-colliding spawn points & facing yaw toward stage center.
         spawn_order = ["desk_left", "desk_right", "front_center", "back_center", "doorway"]
@@ -138,10 +184,13 @@ class TimelineCompiler:
                 )
             )
 
-        # 2. Sort draft events chronologically and resolve speech timing + overlaps.
+        char_x_map = {cs.id: cs.position[0] for cs in char_setups}
+
+        # 2. Sort draft events chronologically and resolve speech timing, visemes, listener reactions, & overlaps.
         sorted_events = sorted(draft.events, key=lambda e: e.time)
         anim_tracks: list[AnimationKeyframe] = []
         expr_tracks: list[ExpressionKeyframe] = []
+        reaction_tracks: list[ReactionKeyframe] = []
         dialogue_tracks: list[CompiledDialogueLine] = []
         camera_tracks: list[CameraKeyframe] = []
         audio_tracks: list[AudioSfxCue] = []
@@ -157,6 +206,7 @@ class TimelineCompiler:
         for idx, ev in enumerate(sorted_events):
             start_sec = max(ev.time, cursor_sec)
             actor = ev.character or draft.characters[0]
+            actor_pan = max(-0.7, min(0.7, round(char_x_map.get(actor, 0.0) / 3.0, 2)))
 
             speech_dur = 0.0
             if ev.dialogue and ev.dialogue.strip():
@@ -173,9 +223,11 @@ class TimelineCompiler:
                         end_sec=line_end,
                         character=actor,
                         text=ev.dialogue.strip(),
+                        emotion=ev.emotion or ev.expression or "neutral",
                         caption_color=cdef.caption_color,
                         audio_path=str(tts_res.audio_path),
                         lip_sync_frames=tts_res.lip_sync_frames,
+                        viseme_frames=tts_res.viseme_frames,
                         word_timings=tts_res.word_timings,
                     )
                 )
@@ -197,9 +249,29 @@ class TimelineCompiler:
                             animation=ev.animation,
                             target_character=ev.target_character,
                             target_position=ev.target_position,
+                            intensity=ev.intensity,
+                            layer="full",
                         )
                     )
                     char_anim_end[actor] = end_sec
+                    # Add procedural footstep foley during locomotion animations
+                    if ev.animation in FOLEY_MOVEMENTS:
+                        step_path = self.sfx.resolve("footstep")
+                        step_dt = 0.28 if ev.animation in {"run", "sprint", "chase"} else 0.42
+                        st = anim_start
+                        while st + 0.1 < end_sec:
+                            audio_tracks.append(
+                                AudioSfxCue(
+                                    start_sec=round(st, 3),
+                                    duration_sec=0.14,
+                                    sound_id="footstep",
+                                    audio_path=str(step_path),
+                                    volume_db=-12.0,
+                                    bus="foley",
+                                    pan=actor_pan,
+                                )
+                            )
+                            st += step_dt
 
             if ev.expression:
                 expr_start = max(start_sec, char_expr_end.get(actor, 0.0))
@@ -214,10 +286,49 @@ class TimelineCompiler:
                     )
                     char_expr_end[actor] = end_sec
 
-            cam_shot = ev.camera or ("wide_shot" if idx == 0 else "medium_shot")
+            # Populate independent listener reaction tracks so non-speaking cast stay alive & attentive!
+            explicit_reactors = {lr.character for lr in ev.listener_reactions}
+            for lr in ev.listener_reactions:
+                if lr.character in self.cfg.characters and lr.character != actor:
+                    reaction_tracks.append(
+                        ReactionKeyframe(
+                            start_sec=round(start_sec + 0.15, 3),
+                            end_sec=end_sec,
+                            character=lr.character,
+                            expression=lr.expression if lr.expression in EXPRESSION_IDS else "neutral",
+                            gesture=lr.gesture if lr.gesture in ANIMATION_IDS else "idle",
+                            look_at_character=actor,
+                            intensity=lr.intensity,
+                        )
+                    )
+            for other_cid in draft.characters:
+                if other_cid != actor and other_cid not in explicit_reactors:
+                    def_expr, def_gest = DEFAULT_LISTENER_REACTIONS.get(other_cid, ("neutral", "nod"))
+                    use_gest = def_gest if (idx % 2 == 1 and speech_dur > 1.2) else "nod"
+                    reaction_tracks.append(
+                        ReactionKeyframe(
+                            start_sec=round(start_sec + 0.2, 3),
+                            end_sec=end_sec,
+                            character=other_cid,
+                            expression=def_expr if ev.sound in STING_SOUNDS else "neutral",
+                            gesture=use_gest,
+                            look_at_character=actor,
+                            intensity=0.7,
+                        )
+                    )
+
+            cam_shot = ev.camera or ("establishing_shot" if idx == 0 else "medium_shot")
             cam_target = ev.camera_target or actor
             if camera_tracks and camera_tracks[-1].end_sec > start_sec:
                 camera_tracks[-1].end_sec = round(start_sec, 3)
+
+            fov_default = 52.0 if cam_shot in {"wide_shot", "establishing_shot"} else (
+                36.0 if cam_shot in {"close_up", "extreme_close_up", "crash_zoom", "dramatic_zoom"} else 45.0
+            )
+            comp_offset = [-0.08, 0.04] if idx % 2 == 0 else [0.08, 0.04]
+            if cam_shot in {"close_up", "extreme_close_up", "establishing_shot"}:
+                comp_offset = [0.0, 0.03]
+
             camera_tracks.append(
                 CameraKeyframe(
                     start_sec=round(start_sec, 3),
@@ -226,20 +337,28 @@ class TimelineCompiler:
                     target_character=cam_target,
                     secondary_character=ev.target_character,
                     transition=ev.transition or "cut",
-                    shake_intensity=0.08 if cam_shot == "camera_shake" else 0.0,
-                    dutch_deg=14.0 if cam_shot == "dutch_angle" else 0.0,
+                    shake_intensity=0.055 if cam_shot == "camera_shake" else 0.0,
+                    dutch_deg=ev.dutch_deg if ev.dutch_deg != 0.0 else (12.0 if cam_shot == "dutch_angle" else 0.0),
+                    zoom_factor=ev.zoom_factor,
+                    fov_deg=ev.camera_fov or fov_default,
+                    dof_enabled=cam_shot in {"close_up", "extreme_close_up", "reaction_shot", "focus_pull"},
+                    easing="snap" if cam_shot in {"snap_zoom", "crash_zoom", "whip_pan"} else "smooth",
+                    composition_offset=comp_offset,
                 )
             )
 
             if ev.sound:
                 sfx_path = self.sfx.resolve(ev.sound)
+                bus_type = "sting" if ev.sound in STING_SOUNDS else "sfx"
                 audio_tracks.append(
                     AudioSfxCue(
                         start_sec=round(start_sec, 3),
-                        duration_sec=0.8,
+                        duration_sec=0.85,
                         sound_id=ev.sound,
                         audio_path=str(sfx_path),
-                        volume_db=-5.0,
+                        volume_db=-5.0 if bus_type == "sfx" else -4.0,
+                        bus=bus_type,
+                        pan=actor_pan,
                     )
                 )
 
@@ -273,10 +392,9 @@ class TimelineCompiler:
                     )
                 )
 
-            # Next event starts after speech finishes (or mid-beat for non-dialogue reactions).
             cursor_sec = round(max(last_dialogue_end + 0.12, start_sec + 0.9), 3)
 
-        # Ensure subtle ambient room tone bed across episode
+        # Ensure ambient bed + gentle looped comedy/spooky background underscore
         total_duration = round(
             max(
                 [last_dialogue_end + 0.8]
@@ -293,19 +411,53 @@ class TimelineCompiler:
                 duration_sec=0.32,
             )
         )
-        amb_path = self.sfx.resolve("room_ambience")
+        amb_id = "outdoor_wind" if draft.environment in {"park", "playground", "city_street"} else "room_ambience"
+        amb_path = self.sfx.resolve(amb_id)
         audio_tracks.append(
             AudioSfxCue(
                 start_sec=0.0,
                 duration_sec=total_duration,
-                sound_id="room_ambience",
+                sound_id=amb_id,
                 audio_path=str(amb_path),
-                volume_db=-24.0,
+                volume_db=-23.0,
+                bus="ambience",
+                pan=0.0,
             )
         )
+        music_id = (
+            "music_spooky_bed"
+            if draft.category in {"horror_comedy", "supernatural_comedy"} or draft.environment == "haunted_house"
+            else "music_comedy_bed"
+        )
+        music_path = self.sfx.resolve(music_id)
+        music_t = 0.0
+        while music_t < total_duration - 0.25:
+            audio_tracks.append(
+                AudioSfxCue(
+                    start_sec=round(music_t, 3),
+                    duration_sec=min(4.0, round(total_duration - music_t, 3)),
+                    sound_id=music_id,
+                    audio_path=str(music_path),
+                    volume_db=-19.5,
+                    bus="music",
+                    pan=0.0,
+                )
+            )
+            music_t += 4.0
 
-        # Fill gaps in camera track so every frame has an explicit shot
+        # Fill gaps in camera track and emit validated shot list
         camera_tracks = self._fill_camera_gaps(camera_tracks, total_duration, draft.characters[0])
+        shot_list = [
+            ShotListItem(
+                shot_index=i,
+                start_sec=cam.start_sec,
+                end_sec=cam.end_sec,
+                shot_type=cam.shot_type,
+                subject=cam.target_character or draft.characters[0],
+                purpose="establishing" if i == 0 else ("climax_punchline" if i == len(camera_tracks) - 1 else "beat"),
+            )
+            for i, cam in enumerate(camera_tracks)
+        ]
         total_frames = max(1, int(math.ceil(total_duration * fps)))
 
         manifest = CompiledManifest(
@@ -314,6 +466,18 @@ class TimelineCompiler:
             category=draft.category,
             environment=draft.environment,
             environment_config=env_def.model_dump(),
+            visual_style=visual_style,
+            render_settings={
+                "preset": active_preset,
+                "backend": self.cfg.render.backend,
+                "ssao_enabled": active_preset in {"high", "ultra"} and self.cfg.render.ssao_enabled,
+                "glow_enabled": active_preset in {"balanced", "high", "ultra"} and self.cfg.render.glow_enabled,
+                "volumetric_fog_enabled": self.cfg.render.volumetric_fog_enabled
+                or (draft.environment == "haunted_house" and active_preset in {"high", "ultra"}),
+                "shadow_quality": "low" if active_preset == "preview" else self.cfg.render.shadow_quality,
+                "msaa": 0 if active_preset == "preview" else self.cfg.render.msaa,
+            },
+            duration_preset=draft.duration_preset,
             random_seed=draft.random_seed,
             fps=fps,
             width=width,
@@ -324,8 +488,10 @@ class TimelineCompiler:
             props=draft.props,
             animation_tracks=anim_tracks,
             expression_tracks=expr_tracks,
+            reaction_tracks=reaction_tracks,
             dialogue_tracks=dialogue_tracks,
             camera_tracks=camera_tracks,
+            shot_list=shot_list,
             audio_tracks=audio_tracks,
             lighting_tracks=lighting_tracks,
             vfx_tracks=vfx_tracks,

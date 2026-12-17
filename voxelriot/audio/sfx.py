@@ -167,6 +167,49 @@ class SFXLibrary:
             chirp = ((np.sin(2 * np.pi * 32.0 * t) > 0).astype(float)) * np.sin(2 * np.pi * 4100.0 * t)
             env = np.exp(-((t - 0.35) ** 2) / 0.025)
             sig = chirp * env * 0.12
+        elif sound_id == "creaky_door":
+            t = np.linspace(0.0, 0.85, int(sr * 0.85), endpoint=False)
+            wobble = 210.0 + 95.0 * np.sin(2 * np.pi * 7.5 * t) + 60.0 * t
+            harm = np.sin(2 * np.pi * np.cumsum(wobble) / sr) + 0.45 * np.sin(4 * np.pi * np.cumsum(wobble) / sr)
+            sig = harm * np.sin(np.pi * t / 0.85) * 0.38
+        elif sound_id == "thunder_rumble":
+            t = np.linspace(0.0, 1.8, int(sr * 1.8), endpoint=False)
+            raw_n = rng.normal(0.0, 1.0, len(t))
+            kernel = np.ones(48) / 48.0
+            rumble = np.convolve(raw_n, kernel, mode="same")
+            sub = np.sin(2 * np.pi * (48.0 + 18.0 * np.sin(2 * np.pi * 1.8 * t)) * t)
+            crack = rng.normal(0.0, 0.7, len(t)) * np.exp(-16.0 * t)
+            sig = (rumble * 2.2 + sub * 0.35) * np.exp(-1.3 * t) + crack
+        elif sound_id == "outdoor_wind":
+            t = np.linspace(0.0, 3.0, int(sr * 3.0), endpoint=False)
+            raw_n = rng.normal(0.0, 0.25, len(t))
+            kernel = np.ones(64) / 64.0
+            breeze = np.convolve(raw_n, kernel, mode="same")
+            swell = 0.6 + 0.4 * np.sin(2 * np.pi * 0.35 * t)
+            sig = breeze * swell * 0.35
+        elif sound_id == "music_comedy_bed":
+            # Bouncy marimba-style light comedy plucks (8 bars / 4.0s seamless loop)
+            dur = 4.0
+            t = np.linspace(0.0, dur, int(sr * dur), endpoint=False)
+            notes = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 392.00]
+            sig = np.zeros_like(t)
+            step = dur / len(notes)
+            for idx, freq in enumerate(notes):
+                mask = (t >= idx * step) & (t < (idx + 1) * step)
+                lt = t[mask] - idx * step
+                pluck = np.sin(2 * np.pi * freq * lt) * 0.7 + np.sin(4 * np.pi * freq * lt) * 0.22
+                sig[mask] = pluck * np.exp(-7.5 * lt) * 0.16
+        elif sound_id == "music_spooky_bed":
+            # Playful spooky pizzicato & eerie pad (4.0s loop)
+            dur = 4.0
+            t = np.linspace(0.0, dur, int(sr * dur), endpoint=False)
+            notes = [220.0, 261.63, 233.08, 196.0, 220.0, 311.13, 293.66, 207.65]
+            sig = 0.04 * np.sin(2 * np.pi * 110.0 * t)
+            step = dur / len(notes)
+            for idx, freq in enumerate(notes):
+                mask = (t >= idx * step) & (t < (idx + 1) * step)
+                lt = t[mask] - idx * step
+                sig[mask] += np.sin(2 * np.pi * freq * lt) * np.exp(-9.0 * lt) * 0.14
         else:  # room_ambience
             t = np.linspace(0.0, 2.0, int(sr * 2.0), endpoint=False)
             sig = rng.normal(0.0, 0.008, len(t))

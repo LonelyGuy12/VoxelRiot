@@ -278,3 +278,81 @@ class AppSettingRecord(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+
+
+class AIUsageLogRecord(Base):
+    __tablename__ = "ai_usage_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    episode_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    agent_name: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    model_id: Mapped[str] = mapped_column(String(160), nullable=False)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    total_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    cached: Mapped[bool] = mapped_column(Boolean, default=False)
+    fallback_from: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    success: Mapped[bool] = mapped_column(Boolean, default=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AIProviderStateRecord(Base):
+    __tablename__ = "ai_provider_state"
+
+    provider: Mapped[str] = mapped_column(String(32), primary_key=True)
+    healthy: Mapped[bool] = mapped_column(Boolean, default=True)
+    circuit_open: Mapped[bool] = mapped_column(Boolean, default=False)
+    cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    avg_latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    success_count: Mapped[int] = mapped_column(Integer, default=0)
+    error_count: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recent_errors_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    rate_limit_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class VisualInspectionRecord(Base):
+    __tablename__ = "visual_inspections"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    episode_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("episodes.id", ondelete="CASCADE"), index=True
+    )
+    revision_attempt: Mapped[int] = mapped_column(Integer, default=0)
+    total_score: Mapped[float] = mapped_column(Float, default=0.0)
+    verdict: Mapped[str] = mapped_column(String(32), default="pending")  # approve|revise|reject
+    category_scores_json: Mapped[dict[str, float]] = mapped_column(JSON, default=dict)
+    defects_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    repair_actions_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    frame_paths_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    vision_provider: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    vision_model: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    vision_notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class BenchmarkRunRecord(Base):
+    __tablename__ = "benchmark_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    preset: Mapped[str] = mapped_column(String(32), index=True)
+    backend: Mapped[str] = mapped_column(String(32), default="godot")
+    resolution: Mapped[str] = mapped_column(String(32), default="1080x1920")
+    fps: Mapped[int] = mapped_column(Integer, default=30)
+    ai_latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    tts_ms: Mapped[int] = mapped_column(Integer, default=0)
+    render_ms: Mapped[int] = mapped_column(Integer, default=0)
+    render_fps: Mapped[float] = mapped_column(Float, default=0.0)
+    encode_ms: Mapped[int] = mapped_column(Integer, default=0)
+    total_ms: Mapped[int] = mapped_column(Integer, default=0)
+    peak_ram_mb: Mapped[float] = mapped_column(Float, default=0.0)
+    free_disk_gb: Mapped[float] = mapped_column(Float, default=0.0)
+    metrics_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

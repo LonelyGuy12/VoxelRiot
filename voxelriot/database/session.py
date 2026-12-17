@@ -14,6 +14,7 @@ from voxelriot.database.models import Base, SchemaMigrationRecord
 
 MIGRATIONS: list[tuple[str, str]] = [
     ("0001_initial", "Create initial 14 VoxelRiot core tables"),
+    ("0002_voxelriot_2_0", "Add AI usage, provider state, visual QA, and benchmark tables"),
 ]
 
 

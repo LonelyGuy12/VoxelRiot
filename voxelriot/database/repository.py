@@ -11,10 +11,13 @@ from sqlalchemy import desc, select
 from voxelriot.core.config import AppConfig
 from voxelriot.database.models import (
     AgentLogRecord,
+    AIProviderStateRecord,
+    AIUsageLogRecord,
     AnalyticsRecord,
     AppSettingRecord,
     AssetRecord,
     AudioFileRecord,
+    BenchmarkRunRecord,
     CharacterRecord,
     EnvironmentRecord,
     EpisodeRecord,
@@ -24,6 +27,7 @@ from voxelriot.database.models import (
     QualityReportRecord,
     RenderManifestRecord,
     ScriptRecord,
+    VisualInspectionRecord,
 )
 from voxelriot.database.session import DatabaseManager
 
@@ -534,3 +538,236 @@ class Repository:
         with self.db.session() as s:
             rec = s.get(AppSettingRecord, key)
             return rec.value_json if rec is not None else None
+
+    # --- VoxelRiot 2.0 AI usage, inspection, and benchmark persistence ---
+
+    def log_ai_usage(
+        self,
+        agent_name: str,
+        provider: str,
+        model_id: str,
+        prompt_tokens: int = 0,
+        completion_tokens: int = 0,
+        total_tokens: int = 0,
+        estimated_cost_usd: float = 0.0,
+        latency_ms: int = 0,
+        cached: bool = False,
+        fallback_from: str | None = None,
+        success: bool = True,
+        error: str | None = None,
+        episode_id: str | None = None,
+    ) -> int:
+        with self.db.session() as s:
+            rec = AIUsageLogRecord(
+                episode_id=episode_id,
+                agent_name=agent_name,
+                provider=provider,
+                model_id=model_id,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                estimated_cost_usd=estimated_cost_usd,
+                latency_ms=latency_ms,
+                cached=cached,
+                fallback_from=fallback_from,
+                success=success,
+                error=error,
+            )
+            s.add(rec)
+            s.flush()
+            return rec.id
+
+    def get_daily_ai_requests(self, provider: str) -> int:
+        since = _utcnow() - timedelta(hours=24)
+        with self.db.session() as s:
+            stmt = select(AIUsageLogRecord).where(
+                AIUsageLogRecord.provider == provider,
+                AIUsageLogRecord.created_at >= since,
+                AIUsageLogRecord.cached.is_(False),
+            )
+            return len(list(s.scalars(stmt)))
+
+    def list_ai_usage(self, limit: int = 100) -> list[AIUsageLogRecord]:
+        with self.db.session() as s:
+            stmt = select(AIUsageLogRecord).order_by(desc(AIUsageLogRecord.created_at)).limit(limit)
+            return list(s.scalars(stmt))
+
+    def get_ai_usage_summary(self) -> dict[str, Any]:
+        with self.db.session() as s:
+            rows = list(s.scalars(select(AIUsageLogRecord)))
+            by_provider: dict[str, dict[str, Any]] = {}
+            total_cost = 0.0
+            total_tokens = 0
+            fallback_count = 0
+            for r in rows:
+                entry = by_provider.setdefault(
+                    r.provider,
+                    {
+                        "requests": 0,
+                        "successes": 0,
+                        "errors": 0,
+                        "cached_hits": 0,
+                        "prompt_tokens": 0,
+                        "completion_tokens": 0,
+                        "total_tokens": 0,
+                        "estimated_cost_usd": 0.0,
+                        "avg_latency_ms": 0.0,
+                        "_latency_sum": 0,
+                    },
+                )
+                entry["requests"] += 1
+                if r.success:
+                    entry["successes"] += 1
+                else:
+                    entry["errors"] += 1
+                if r.cached:
+                    entry["cached_hits"] += 1
+                if r.fallback_from:
+                    fallback_count += 1
+                entry["prompt_tokens"] += r.prompt_tokens
+                entry["completion_tokens"] += r.completion_tokens
+                entry["total_tokens"] += r.total_tokens
+                entry["estimated_cost_usd"] += r.estimated_cost_usd
+                entry["_latency_sum"] += r.latency_ms
+                total_cost += r.estimated_cost_usd
+                total_tokens += r.total_tokens
+
+            for entry in by_provider.values():
+                req = max(1, entry["requests"] - entry["cached_hits"])
+                entry["avg_latency_ms"] = round(entry.pop("_latency_sum") / req, 1)
+                entry["estimated_cost_usd"] = round(entry["estimated_cost_usd"], 6)
+
+            return {
+                "total_requests": len(rows),
+                "total_tokens": total_tokens,
+                "estimated_cost_usd": round(total_cost, 6),
+                "fallback_events": fallback_count,
+                "by_provider": by_provider,
+            }
+
+    def upsert_provider_state(
+        self,
+        provider: str,
+        healthy: bool,
+        circuit_open: bool,
+        cooldown_until: datetime | None,
+        avg_latency_ms: float,
+        success_count: int,
+        error_count: int,
+        last_error: str | None,
+        recent_errors: list[dict[str, Any]],
+        rate_limit: dict[str, Any],
+    ) -> None:
+        with self.db.session() as s:
+            rec = s.get(AIProviderStateRecord, provider)
+            if rec is None:
+                rec = AIProviderStateRecord(
+                    provider=provider,
+                    healthy=healthy,
+                    circuit_open=circuit_open,
+                    cooldown_until=cooldown_until,
+                    avg_latency_ms=avg_latency_ms,
+                    success_count=success_count,
+                    error_count=error_count,
+                    last_error=last_error,
+                    recent_errors_json=recent_errors,
+                    rate_limit_json=rate_limit,
+                )
+                s.add(rec)
+            else:
+                rec.healthy = healthy
+                rec.circuit_open = circuit_open
+                rec.cooldown_until = cooldown_until
+                rec.avg_latency_ms = avg_latency_ms
+                rec.success_count = success_count
+                rec.error_count = error_count
+                rec.last_error = last_error
+                rec.recent_errors_json = recent_errors
+                rec.rate_limit_json = rate_limit
+
+    def list_provider_states(self) -> list[AIProviderStateRecord]:
+        with self.db.session() as s:
+            return list(s.scalars(select(AIProviderStateRecord)))
+
+    def save_visual_inspection(
+        self,
+        episode_id: str,
+        revision_attempt: int,
+        total_score: float,
+        verdict: str,
+        category_scores: dict[str, float],
+        defects: list[dict[str, Any]],
+        repair_actions: list[dict[str, Any]],
+        frame_paths: list[str],
+        vision_provider: str | None = None,
+        vision_model: str | None = None,
+        vision_notes: str = "",
+    ) -> int:
+        with self.db.session() as s:
+            rec = VisualInspectionRecord(
+                episode_id=episode_id,
+                revision_attempt=revision_attempt,
+                total_score=total_score,
+                verdict=verdict,
+                category_scores_json=category_scores,
+                defects_json=defects,
+                repair_actions_json=repair_actions,
+                frame_paths_json=frame_paths,
+                vision_provider=vision_provider,
+                vision_model=vision_model,
+                vision_notes=vision_notes,
+            )
+            s.add(rec)
+            s.flush()
+            return rec.id
+
+    def list_visual_inspections(
+        self, episode_id: str | None = None, limit: int = 50
+    ) -> list[VisualInspectionRecord]:
+        with self.db.session() as s:
+            stmt = select(VisualInspectionRecord)
+            if episode_id:
+                stmt = stmt.where(VisualInspectionRecord.episode_id == episode_id)
+            stmt = stmt.order_by(desc(VisualInspectionRecord.created_at)).limit(limit)
+            return list(s.scalars(stmt))
+
+    def save_benchmark_run(
+        self,
+        preset: str,
+        backend: str,
+        resolution: str,
+        fps: int,
+        ai_latency_ms: int,
+        tts_ms: int,
+        render_ms: int,
+        render_fps: float,
+        encode_ms: int,
+        total_ms: int,
+        peak_ram_mb: float,
+        free_disk_gb: float,
+        metrics: dict[str, Any],
+    ) -> int:
+        with self.db.session() as s:
+            rec = BenchmarkRunRecord(
+                preset=preset,
+                backend=backend,
+                resolution=resolution,
+                fps=fps,
+                ai_latency_ms=ai_latency_ms,
+                tts_ms=tts_ms,
+                render_ms=render_ms,
+                render_fps=render_fps,
+                encode_ms=encode_ms,
+                total_ms=total_ms,
+                peak_ram_mb=peak_ram_mb,
+                free_disk_gb=free_disk_gb,
+                metrics_json=metrics,
+            )
+            s.add(rec)
+            s.flush()
+            return rec.id
+
+    def list_benchmark_runs(self, limit: int = 30) -> list[BenchmarkRunRecord]:
+        with self.db.session() as s:
+            stmt = select(BenchmarkRunRecord).order_by(desc(BenchmarkRunRecord.created_at)).limit(limit)
+            return list(s.scalars(stmt))

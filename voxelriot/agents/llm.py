@@ -9,7 +9,11 @@ from typing import TypeVar
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from voxelriot.ai.providers.base import ProviderError
+from voxelriot.ai.router import AIRouter, build_ai_router
+from voxelriot.ai.structured_output import extract_json_payload, simplify_schema_for_provider
 from voxelriot.core.config import AppConfig
+from voxelriot.database.repository import Repository
 from voxelriot.utils.logging import get_logger
 from voxelriot.utils.system import detect_hardware, select_best_ollama_model
 
@@ -17,7 +21,41 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class LLMGenerationError(RuntimeError):
-    """Raised when Ollama is unreachable or fails schema validation after retries."""
+    """Raised when AI providers are unreachable or fail schema validation after retries."""
+
+
+class RoutedLLMClient:
+    """Multi-provider structured generation client delegating to AIRouter with zero-cost guards."""
+
+    def __init__(self, cfg: AppConfig, repo: Repository | None = None, router: AIRouter | None = None) -> None:
+        self.cfg = cfg
+        self.router = router or build_ai_router(cfg, repo=repo)
+
+    def generate_structured(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        schema_cls: type[T],
+        temperature: float | None = None,
+        max_retries: int | None = None,
+        agent_name: str = "creative_writer",
+        images_base64: list[str] | None = None,
+        episode_id: str | None = None,
+    ) -> tuple[T, str, int]:
+        try:
+            parsed, resp = self.router.generate_structured(
+                agent_name=agent_name,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                schema_cls=schema_cls,
+                temperature=temperature,
+                images_base64=images_base64,
+                episode_id=episode_id,
+            )
+            label = f"{resp.provider}:{resp.model}"
+            return parsed, label, resp.latency_ms
+        except ProviderError as exc:
+            raise LLMGenerationError(str(exc)) from exc
 
 
 class OllamaClient:

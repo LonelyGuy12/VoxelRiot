@@ -39,18 +39,110 @@ class OllamaConfig(BaseModel):
     max_retries: int = 3
 
 
+class AIProviderSettings(BaseModel):
+    enabled: bool = True
+    base_url: str = ""
+    default_model: str = ""
+    timeout_seconds: int = 60
+    max_concurrent_requests: int = 2
+    daily_request_budget: int = 200
+    cooldown_seconds: int = 60
+    free_tier_confirmed: bool = False
+    free_models_only: bool = True
+
+
+class AgentRouteConfig(BaseModel):
+    provider: str = "auto"
+    model: str = ""
+    require_structured_output: bool = False
+    require_vision: bool = False
+    temperature: float | None = None
+
+
+class AIConfig(BaseModel):
+    mode: str = "hybrid"  # local | groq | openrouter | hybrid
+    zero_cost_mode: bool = True
+    allow_paid_models: bool = False
+    cache_enabled: bool = True
+    cache_ttl_seconds: int = 3600
+    max_retries_per_provider: int = 2
+    fallback_order: list[str] = Field(default_factory=lambda: ["groq", "openrouter", "ollama"])
+    providers: dict[str, AIProviderSettings] = Field(
+        default_factory=lambda: {
+            "ollama": AIProviderSettings(
+                enabled=True,
+                base_url="http://127.0.0.1:11434",
+                default_model="qwen2.5:7b",
+                timeout_seconds=120,
+                max_concurrent_requests=1,
+                daily_request_budget=2000,
+                cooldown_seconds=20,
+                free_tier_confirmed=True,
+                free_models_only=True,
+            ),
+            "groq": AIProviderSettings(
+                enabled=True,
+                base_url="https://api.groq.com/openai/v1",
+                default_model="llama-3.3-70b-versatile",
+                timeout_seconds=45,
+                max_concurrent_requests=2,
+                daily_request_budget=250,
+                cooldown_seconds=60,
+                free_tier_confirmed=False,
+                free_models_only=True,
+            ),
+            "openrouter": AIProviderSettings(
+                enabled=True,
+                base_url="https://openrouter.ai/api/v1",
+                default_model="openrouter/free",
+                timeout_seconds=60,
+                max_concurrent_requests=2,
+                daily_request_budget=200,
+                cooldown_seconds=60,
+                free_tier_confirmed=True,
+                free_models_only=True,
+            ),
+            "openai_compatible": AIProviderSettings(
+                enabled=False,
+                base_url="http://127.0.0.1:1234/v1",
+                default_model="",
+                timeout_seconds=60,
+                max_concurrent_requests=2,
+                daily_request_budget=500,
+                cooldown_seconds=60,
+                free_tier_confirmed=False,
+                free_models_only=True,
+            ),
+        }
+    )
+    agents: dict[str, AgentRouteConfig] = Field(default_factory=dict)
+
+
+class RenderConfig(BaseModel):
+    backend: str = "godot"  # godot | blender
+    preset: str = "high"  # preview | balanced | high | ultra
+    ssao_enabled: bool = True
+    glow_enabled: bool = True
+    volumetric_fog_enabled: bool = False
+    shadow_quality: str = "high"
+    msaa: int = 2
+    supersample_scale: float = 1.0
+    blender_engine: str = "EEVEE"
+
+
 class VideoConfig(BaseModel):
     width: int = 1080
     height: int = 1920
     fps: int = 30
     min_duration_seconds: int = 20
     max_duration_seconds: int = 45
+    duration_preset: str = "standard"
     preview_width: int = 540
     preview_height: int = 960
     preview_fps: int = 24
     video_codec: str = "libx264"
     audio_codec: str = "aac"
-    crf: int = 20
+    crf: int = 18
     preset: str = "medium"
     target_lufs: float = -14.0
     true_peak_db: float = -1.5
@@ -193,6 +285,8 @@ class EnvSettings(BaseSettings):
     publishing_enabled: bool | None = None
     dry_run: bool | None = None
     emergency_kill_switch: bool | None = None
+    ai_mode: str | None = None
+    zero_cost_mode: bool | None = None
 
 
 class AppConfig(BaseModel):
@@ -202,6 +296,8 @@ class AppConfig(BaseModel):
     studio: StudioConfig = Field(default_factory=StudioConfig)
     paths: PathsConfig = Field(default_factory=PathsConfig)
     ollama: OllamaConfig = Field(default_factory=OllamaConfig)
+    ai: AIConfig = Field(default_factory=AIConfig)
+    render: RenderConfig = Field(default_factory=RenderConfig)
     video: VideoConfig = Field(default_factory=VideoConfig)
     tts: TTSConfig = Field(default_factory=TTSConfig)
     scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
@@ -285,6 +381,8 @@ def load_config(root_dir: Path | None = None) -> AppConfig:
         studio=StudioConfig(**default_raw.get("studio", {})),
         paths=PathsConfig(**default_raw.get("paths", {})),
         ollama=OllamaConfig(**default_raw.get("ollama", {})),
+        ai=AIConfig(**default_raw.get("ai", {})),
+        render=RenderConfig(**default_raw.get("render", {})),
         video=VideoConfig(**default_raw.get("video", {})),
         tts=TTSConfig(**default_raw.get("tts", {})),
         scheduler=SchedulerConfig(**default_raw.get("scheduler", {})),
@@ -315,10 +413,16 @@ def load_config(root_dir: Path | None = None) -> AppConfig:
         cfg.paths.logs_dir = env_settings.logs_dir
     if env_settings.ollama_host:
         cfg.ollama.host = env_settings.ollama_host
+        if "ollama" in cfg.ai.providers:
+            cfg.ai.providers["ollama"].base_url = env_settings.ollama_host
     if env_settings.ollama_model:
         cfg.ollama.model = env_settings.ollama_model
+        if "ollama" in cfg.ai.providers:
+            cfg.ai.providers["ollama"].default_model = env_settings.ollama_model
     if env_settings.ollama_timeout_seconds is not None:
         cfg.ollama.timeout_seconds = env_settings.ollama_timeout_seconds
+        if "ollama" in cfg.ai.providers:
+            cfg.ai.providers["ollama"].timeout_seconds = env_settings.ollama_timeout_seconds
     if env_settings.api_host:
         cfg.api.host = env_settings.api_host
     if env_settings.api_port is not None:
@@ -329,6 +433,12 @@ def load_config(root_dir: Path | None = None) -> AppConfig:
         cfg.publishing.dry_run = env_settings.dry_run
     if env_settings.emergency_kill_switch is not None:
         cfg.publishing.emergency_kill_switch = env_settings.emergency_kill_switch
+    if env_settings.ai_mode:
+        cfg.ai.mode = env_settings.ai_mode
+    if env_settings.zero_cost_mode is not None:
+        cfg.ai.zero_cost_mode = env_settings.zero_cost_mode
+        if cfg.ai.zero_cost_mode:
+            cfg.ai.allow_paid_models = False
 
     return cfg
 
@@ -337,6 +447,7 @@ def apply_runtime_overrides(cfg: AppConfig, overrides: dict[str, Any]) -> None:
     """Apply validated non-secret runtime configuration patches onto AppConfig."""
     section_map = {
         "ollama": cfg.ollama,
+        "render": cfg.render,
         "video": cfg.video,
         "tts": cfg.tts,
         "scheduler": cfg.scheduler,
@@ -350,6 +461,45 @@ def apply_runtime_overrides(cfg: AppConfig, overrides: dict[str, Any]) -> None:
                 if hasattr(section_obj, key):
                     setattr(section_obj, key, value)
 
+    ai_patch = overrides.get("ai")
+    if isinstance(ai_patch, dict):
+        for key in (
+            "mode",
+            "zero_cost_mode",
+            "allow_paid_models",
+            "cache_enabled",
+            "cache_ttl_seconds",
+            "max_retries_per_provider",
+            "fallback_order",
+        ):
+            if key in ai_patch:
+                setattr(cfg.ai, key, ai_patch[key])
+        if cfg.ai.zero_cost_mode:
+            cfg.ai.allow_paid_models = False
+        prov_patch = ai_patch.get("providers")
+        if isinstance(prov_patch, dict):
+            for prov_name, prov_vals in prov_patch.items():
+                if not isinstance(prov_vals, dict):
+                    continue
+                if prov_name in cfg.ai.providers:
+                    target = cfg.ai.providers[prov_name]
+                    for pk, pv in prov_vals.items():
+                        if hasattr(target, pk):
+                            setattr(target, pk, pv)
+                else:
+                    cfg.ai.providers[prov_name] = AIProviderSettings(**prov_vals)
+        agent_patch = ai_patch.get("agents")
+        if isinstance(agent_patch, dict):
+            for ag_name, ag_vals in agent_patch.items():
+                if isinstance(ag_vals, dict):
+                    if ag_name in cfg.ai.agents:
+                        target_ag = cfg.ai.agents[ag_name]
+                        for ak, av in ag_vals.items():
+                            if hasattr(target_ag, ak):
+                                setattr(target_ag, ak, av)
+                    else:
+                        cfg.ai.agents[ag_name] = AgentRouteConfig(**ag_vals)
+
 
 def save_runtime_overrides(cfg: AppConfig, overrides: dict[str, Any]) -> Path:
     """Persist runtime configuration overrides cleanly without secrets."""
@@ -362,11 +512,25 @@ def save_runtime_overrides(cfg: AppConfig, overrides: dict[str, Any]) -> Path:
         except Exception:
             existing = {}
 
-    allowed_sections = {"ollama", "video", "tts", "scheduler", "quality", "publishing"}
+    allowed_sections = {"ollama", "ai", "render", "video", "tts", "scheduler", "quality", "publishing"}
     for section, values in overrides.items():
         if section in allowed_sections and isinstance(values, dict):
             merged = dict(existing.get(section, {}))
-            merged.update(values)
+            if section == "ai":
+                for sub_key in ("providers", "agents"):
+                    if isinstance(values.get(sub_key), dict):
+                        sub_merged = dict(merged.get(sub_key, {}))
+                        for item_k, item_v in values[sub_key].items():
+                            if isinstance(item_v, dict):
+                                cur_item = dict(sub_merged.get(item_k, {}))
+                                cur_item.update(item_v)
+                                sub_merged[item_k] = cur_item
+                        merged[sub_key] = sub_merged
+                for k, v in values.items():
+                    if k not in ("providers", "agents"):
+                        merged[k] = v
+            else:
+                merged.update(values)
             existing[section] = merged
 
     apply_runtime_overrides(cfg, existing)

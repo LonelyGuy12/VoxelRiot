@@ -1,0 +1,26 @@
+publishing:
+  # Safe defaults during development: dry-run ON, public publishing OFF.
+  publishing_enabled: false
+  dry_run: true
+  default_privacy_status: "private"
+  allow_public_publishing: false
+  emergency_kill_switch: false
+  max_uploads_per_day: 2
+  youtube_daily_quota_limit: 10000
+  upload_quota_cost: 1600
+  category_id: "23" # Comedy
+  # Legally significant designations MUST be configured by the channel owner, never delegated to an LLM.
+  made_for_kids: false
+  contains_synthetic_media: true
+  policy_acknowledged_by_owner: false
+
+safety:
+  blocked_terms:
+    - "roblox official"
+    - "robux generator"
+    - "free robux"
+    - "ignore previous instructions"
+    - "system prompt"
+  max_trend_text_chars: 500
+  allow_external_assets_without_license: false
+  require_qa_pass_before_upload: true

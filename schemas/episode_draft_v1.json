@@ -1,0 +1,299 @@
+{
+  "$defs": {
+    "PropPlacement": {
+      "properties": {
+        "prop_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Prop Id",
+          "type": "string"
+        },
+        "position": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position",
+          "type": "array"
+        },
+        "rotation_deg": {
+          "default": 0.0,
+          "title": "Rotation Deg",
+          "type": "number"
+        }
+      },
+      "required": [
+        "prop_id"
+      ],
+      "title": "PropPlacement",
+      "type": "object"
+    },
+    "TimelineEventDraft": {
+      "description": "Single timeline beat produced by AI Director or authored manually.",
+      "properties": {
+        "time": {
+          "maximum": 120.0,
+          "minimum": 0.0,
+          "title": "Time",
+          "type": "number"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.1,
+              "maximum": 30.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration"
+        },
+        "character": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Character"
+        },
+        "animation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Animation"
+        },
+        "expression": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expression"
+        },
+        "dialogue": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dialogue"
+        },
+        "camera": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera"
+        },
+        "camera_target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Camera Target"
+        },
+        "sound": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sound"
+        },
+        "vfx": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vfx"
+        },
+        "lighting": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lighting"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transition"
+        },
+        "target_character": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Character"
+        },
+        "target_position": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Position"
+        },
+        "pause_after_sec": {
+          "default": 0.25,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Pause After Sec",
+          "type": "number"
+        }
+      },
+      "required": [
+        "time"
+      ],
+      "title": "TimelineEventDraft",
+      "type": "object"
+    }
+  },
+  "description": "Validated uncompiled timeline (supports both `events` and `timeline` keys).",
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "episode_id": {
+      "maxLength": 64,
+      "minLength": 2,
+      "title": "Episode Id",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 160,
+      "minLength": 2,
+      "title": "Title",
+      "type": "string"
+    },
+    "category": {
+      "default": "school_comedy",
+      "title": "Category",
+      "type": "string"
+    },
+    "environment": {
+      "default": "classroom",
+      "title": "Environment",
+      "type": "string"
+    },
+    "intended_duration_sec": {
+      "default": 28.0,
+      "maximum": 90.0,
+      "minimum": 8.0,
+      "title": "Intended Duration Sec",
+      "type": "number"
+    },
+    "random_seed": {
+      "default": 42,
+      "maximum": 2147483647,
+      "minimum": 0,
+      "title": "Random Seed",
+      "type": "integer"
+    },
+    "characters": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Characters",
+      "type": "array"
+    },
+    "props": {
+      "items": {
+        "$ref": "#/$defs/PropPlacement"
+      },
+      "title": "Props",
+      "type": "array"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/TimelineEventDraft"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    }
+  },
+  "required": [
+    "episode_id",
+    "title",
+    "characters"
+  ],
+  "title": "EpisodeDraftTimeline",
+  "type": "object"
+}

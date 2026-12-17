@@ -1,0 +1,638 @@
+{
+  "$defs": {
+    "AnimationKeyframe": {
+      "properties": {
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "end_sec": {
+          "minimum": 0.0,
+          "title": "End Sec",
+          "type": "number"
+        },
+        "character": {
+          "title": "Character",
+          "type": "string"
+        },
+        "animation": {
+          "title": "Animation",
+          "type": "string"
+        },
+        "target_character": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Character"
+        },
+        "target_position": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Position"
+        },
+        "speed": {
+          "default": 1.0,
+          "title": "Speed",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_sec",
+        "end_sec",
+        "character",
+        "animation"
+      ],
+      "title": "AnimationKeyframe",
+      "type": "object"
+    },
+    "AudioSfxCue": {
+      "properties": {
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "duration_sec": {
+          "minimum": 0.05,
+          "title": "Duration Sec",
+          "type": "number"
+        },
+        "sound_id": {
+          "title": "Sound Id",
+          "type": "string"
+        },
+        "audio_path": {
+          "title": "Audio Path",
+          "type": "string"
+        },
+        "volume_db": {
+          "default": -4.0,
+          "title": "Volume Db",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_sec",
+        "duration_sec",
+        "sound_id",
+        "audio_path"
+      ],
+      "title": "AudioSfxCue",
+      "type": "object"
+    },
+    "CameraKeyframe": {
+      "properties": {
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "end_sec": {
+          "minimum": 0.0,
+          "title": "End Sec",
+          "type": "number"
+        },
+        "shot_type": {
+          "title": "Shot Type",
+          "type": "string"
+        },
+        "target_character": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Character"
+        },
+        "secondary_character": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary Character"
+        },
+        "transition": {
+          "default": "cut",
+          "title": "Transition",
+          "type": "string"
+        },
+        "shake_intensity": {
+          "default": 0.0,
+          "title": "Shake Intensity",
+          "type": "number"
+        },
+        "dutch_deg": {
+          "default": 0.0,
+          "title": "Dutch Deg",
+          "type": "number"
+        },
+        "zoom_factor": {
+          "default": 1.0,
+          "title": "Zoom Factor",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_sec",
+        "end_sec",
+        "shot_type"
+      ],
+      "title": "CameraKeyframe",
+      "type": "object"
+    },
+    "CompiledCharacterSetup": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "spawn_point": {
+          "title": "Spawn Point",
+          "type": "string"
+        },
+        "position": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position",
+          "type": "array"
+        },
+        "yaw_deg": {
+          "default": 0.0,
+          "title": "Yaw Deg",
+          "type": "number"
+        },
+        "clothing_variation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clothing Variation"
+        },
+        "appearance": {
+          "additionalProperties": true,
+          "title": "Appearance",
+          "type": "object"
+        },
+        "caption_color": {
+          "default": "#FFFFFF",
+          "title": "Caption Color",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "display_name",
+        "spawn_point",
+        "position"
+      ],
+      "title": "CompiledCharacterSetup",
+      "type": "object"
+    },
+    "CompiledDialogueLine": {
+      "properties": {
+        "line_id": {
+          "title": "Line Id",
+          "type": "string"
+        },
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "end_sec": {
+          "minimum": 0.0,
+          "title": "End Sec",
+          "type": "number"
+        },
+        "character": {
+          "title": "Character",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "caption_color": {
+          "default": "#FFFFFF",
+          "title": "Caption Color",
+          "type": "string"
+        },
+        "audio_path": {
+          "title": "Audio Path",
+          "type": "string"
+        },
+        "lip_sync_frames": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Lip Sync Frames",
+          "type": "array"
+        },
+        "word_timings": {
+          "items": {
+            "$ref": "#/$defs/WordTiming"
+          },
+          "title": "Word Timings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "line_id",
+        "start_sec",
+        "end_sec",
+        "character",
+        "text",
+        "audio_path"
+      ],
+      "title": "CompiledDialogueLine",
+      "type": "object"
+    },
+    "ExpressionKeyframe": {
+      "properties": {
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "end_sec": {
+          "minimum": 0.0,
+          "title": "End Sec",
+          "type": "number"
+        },
+        "character": {
+          "title": "Character",
+          "type": "string"
+        },
+        "expression": {
+          "title": "Expression",
+          "type": "string"
+        },
+        "intensity": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Intensity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_sec",
+        "end_sec",
+        "character",
+        "expression"
+      ],
+      "title": "ExpressionKeyframe",
+      "type": "object"
+    },
+    "LightingKeyframe": {
+      "properties": {
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "end_sec": {
+          "minimum": 0.0,
+          "title": "End Sec",
+          "type": "number"
+        },
+        "preset": {
+          "default": "normal",
+          "title": "Preset",
+          "type": "string"
+        },
+        "ambient_energy": {
+          "default": 0.9,
+          "title": "Ambient Energy",
+          "type": "number"
+        },
+        "key_energy": {
+          "default": 1.25,
+          "title": "Key Energy",
+          "type": "number"
+        },
+        "tint_hex": {
+          "default": "#FFFFFF",
+          "title": "Tint Hex",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_sec",
+        "end_sec"
+      ],
+      "title": "LightingKeyframe",
+      "type": "object"
+    },
+    "PropPlacement": {
+      "properties": {
+        "prop_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Prop Id",
+          "type": "string"
+        },
+        "position": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Position",
+          "type": "array"
+        },
+        "rotation_deg": {
+          "default": 0.0,
+          "title": "Rotation Deg",
+          "type": "number"
+        }
+      },
+      "required": [
+        "prop_id"
+      ],
+      "title": "PropPlacement",
+      "type": "object"
+    },
+    "TransitionCue": {
+      "properties": {
+        "time_sec": {
+          "minimum": 0.0,
+          "title": "Time Sec",
+          "type": "number"
+        },
+        "transition_type": {
+          "default": "cut",
+          "enum": [
+            "cut",
+            "fade_in",
+            "fade_out",
+            "whip_pan",
+            "glitch_cut"
+          ],
+          "title": "Transition Type",
+          "type": "string"
+        },
+        "duration_sec": {
+          "default": 0.3,
+          "title": "Duration Sec",
+          "type": "number"
+        }
+      },
+      "required": [
+        "time_sec"
+      ],
+      "title": "TransitionCue",
+      "type": "object"
+    },
+    "VfxCue": {
+      "properties": {
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "end_sec": {
+          "minimum": 0.0,
+          "title": "End Sec",
+          "type": "number"
+        },
+        "vfx_type": {
+          "title": "Vfx Type",
+          "type": "string"
+        },
+        "target_character": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Character"
+        },
+        "intensity": {
+          "default": 1.0,
+          "title": "Intensity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_sec",
+        "end_sec",
+        "vfx_type"
+      ],
+      "title": "VfxCue",
+      "type": "object"
+    },
+    "WordTiming": {
+      "properties": {
+        "word": {
+          "title": "Word",
+          "type": "string"
+        },
+        "start_sec": {
+          "minimum": 0.0,
+          "title": "Start Sec",
+          "type": "number"
+        },
+        "end_sec": {
+          "minimum": 0.0,
+          "title": "End Sec",
+          "type": "number"
+        }
+      },
+      "required": [
+        "word",
+        "start_sec",
+        "end_sec"
+      ],
+      "title": "WordTiming",
+      "type": "object"
+    }
+  },
+  "description": "Frame-accurate deterministic rendering manifest consumed by Godot 4 and FFmpeg.",
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "episode_id": {
+      "title": "Episode Id",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "environment": {
+      "title": "Environment",
+      "type": "string"
+    },
+    "environment_config": {
+      "additionalProperties": true,
+      "title": "Environment Config",
+      "type": "object"
+    },
+    "random_seed": {
+      "title": "Random Seed",
+      "type": "integer"
+    },
+    "fps": {
+      "default": 30,
+      "title": "Fps",
+      "type": "integer"
+    },
+    "width": {
+      "default": 1080,
+      "title": "Width",
+      "type": "integer"
+    },
+    "height": {
+      "default": 1920,
+      "title": "Height",
+      "type": "integer"
+    },
+    "total_duration_sec": {
+      "exclusiveMinimum": 0.0,
+      "title": "Total Duration Sec",
+      "type": "number"
+    },
+    "total_frames": {
+      "exclusiveMinimum": 0,
+      "title": "Total Frames",
+      "type": "integer"
+    },
+    "characters": {
+      "items": {
+        "$ref": "#/$defs/CompiledCharacterSetup"
+      },
+      "title": "Characters",
+      "type": "array"
+    },
+    "props": {
+      "items": {
+        "$ref": "#/$defs/PropPlacement"
+      },
+      "title": "Props",
+      "type": "array"
+    },
+    "animation_tracks": {
+      "items": {
+        "$ref": "#/$defs/AnimationKeyframe"
+      },
+      "title": "Animation Tracks",
+      "type": "array"
+    },
+    "expression_tracks": {
+      "items": {
+        "$ref": "#/$defs/ExpressionKeyframe"
+      },
+      "title": "Expression Tracks",
+      "type": "array"
+    },
+    "dialogue_tracks": {
+      "items": {
+        "$ref": "#/$defs/CompiledDialogueLine"
+      },
+      "title": "Dialogue Tracks",
+      "type": "array"
+    },
+    "camera_tracks": {
+      "items": {
+        "$ref": "#/$defs/CameraKeyframe"
+      },
+      "title": "Camera Tracks",
+      "type": "array"
+    },
+    "audio_tracks": {
+      "items": {
+        "$ref": "#/$defs/AudioSfxCue"
+      },
+      "title": "Audio Tracks",
+      "type": "array"
+    },
+    "lighting_tracks": {
+      "items": {
+        "$ref": "#/$defs/LightingKeyframe"
+      },
+      "title": "Lighting Tracks",
+      "type": "array"
+    },
+    "vfx_tracks": {
+      "items": {
+        "$ref": "#/$defs/VfxCue"
+      },
+      "title": "Vfx Tracks",
+      "type": "array"
+    },
+    "transitions": {
+      "items": {
+        "$ref": "#/$defs/TransitionCue"
+      },
+      "title": "Transitions",
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    }
+  },
+  "required": [
+    "episode_id",
+    "title",
+    "category",
+    "environment",
+    "random_seed",
+    "total_duration_sec",
+    "total_frames",
+    "characters"
+  ],
+  "title": "CompiledManifest",
+  "type": "object"
+}

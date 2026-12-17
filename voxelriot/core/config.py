@@ -1,0 +1,374 @@
+"""Centralized configuration loading, validation, and path safety."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class StudioConfig(BaseModel):
+    name: str = "VoxelRiot"
+    tagline: str = "Artificial intelligence. Artificial worlds. Real chaos."
+    default_channel: str = "Blockheads.exe"
+    channel_tagline: str = "Zero braincells. Unlimited chaos."
+
+
+class PathsConfig(BaseModel):
+    data_dir: Path = Path("./data")
+    output_dir: Path = Path("./output")
+    logs_dir: Path = Path("./logs")
+    assets_dir: Path = Path("./assets")
+    schemas_dir: Path = Path("./schemas")
+    godot_dir: Path = Path("./godot")
+
+
+class OllamaConfig(BaseModel):
+    host: str = "http://127.0.0.1:11434"
+    model: str = "qwen2.5:7b"
+    low_memory_models: list[str] = Field(default_factory=lambda: ["qwen2.5:3b", "qwen2.5:1.5b"])
+    min_ram_gb_for_default: float = 12.0
+    min_free_disk_gb_for_pull: float = 6.0
+    temperature: float = 0.75
+    timeout_seconds: int = 120
+    max_retries: int = 3
+
+
+class VideoConfig(BaseModel):
+    width: int = 1080
+    height: int = 1920
+    fps: int = 30
+    min_duration_seconds: int = 20
+    max_duration_seconds: int = 45
+    preview_width: int = 540
+    preview_height: int = 960
+    preview_fps: int = 24
+    video_codec: str = "libx264"
+    audio_codec: str = "aac"
+    crf: int = 20
+    preset: str = "medium"
+    target_lufs: float = -14.0
+    true_peak_db: float = -1.5
+
+
+class TTSConfig(BaseModel):
+    provider: str = "auto"
+    sample_rate: int = 22050
+    cache_enabled: bool = True
+    use_whisper_alignment: bool = False
+
+
+class SchedulerConfig(BaseModel):
+    timezone: str = "Asia/Kolkata"
+    episodes_per_day: int = 2
+    publish_times: list[str] = Field(default_factory=lambda: ["11:00", "19:30"])
+    max_concurrent_jobs: int = 1
+    max_retries: int = 3
+    base_backoff_seconds: int = 30
+    max_storage_gb: float = 8.0
+    min_free_disk_gb: float = 2.5
+    temp_retention_hours: int = 24
+    exploration_rate: float = 0.25
+
+
+class QualityConfig(BaseModel):
+    min_duration_seconds: float = 15.0
+    max_duration_seconds: float = 60.0
+    max_silence_ratio: float = 0.45
+    max_black_frame_ratio: float = 0.12
+    max_frozen_ratio: float = 0.55
+    max_peak_db: float = -0.05
+    script_similarity_threshold: float = 0.78
+    frame_duplicate_threshold: float = 0.92
+    max_regeneration_attempts: int = 3
+
+
+class APIConfig(BaseModel):
+    host: str = "127.0.0.1"
+    port: int = 8420
+
+
+class CharacterAppearance(BaseModel):
+    skin_color: str
+    torso_color: str
+    leg_color: str
+    accent_color: str
+    hair_style: str
+    hair_color: str
+    accessories: list[str] = Field(default_factory=list)
+    scale: list[float] = Field(default_factory=lambda: [1.0, 1.0, 1.0])
+    glitch_fx: bool = False
+
+
+class CharacterVoice(BaseModel):
+    macos_voice: str = "Daniel"
+    piper_model: str = "en_US-lessac-medium"
+    pitch_semitones: float = 0.0
+    speed_rate: float = 1.0
+    volume_db: float = 0.0
+
+
+class CharacterDef(BaseModel):
+    id: str
+    display_name: str
+    role: str
+    personality: str
+    relationships: dict[str, str] = Field(default_factory=dict)
+    appearance: CharacterAppearance
+    clothing_variations: list[dict[str, str]] = Field(default_factory=list)
+    voice: CharacterVoice
+    caption_color: str = "#FFFFFF"
+    behavior_traits: list[str] = Field(default_factory=list)
+    supported_animations: list[str] = Field(default_factory=list)
+    supported_expressions: list[str] = Field(default_factory=list)
+
+
+class EnvironmentDef(BaseModel):
+    id: str
+    display_name: str
+    theme: str
+    wall_color: str
+    floor_color: str
+    accent_color: str
+    ambient_light_color: str = "#FFFFFF"
+    ambient_energy: float = 0.9
+    key_light_energy: float = 1.2
+    props: list[str] = Field(default_factory=list)
+    spawn_points: dict[str, list[float]] = Field(default_factory=dict)
+    camera_presets: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class PublishingPolicyConfig(BaseModel):
+    publishing_enabled: bool = False
+    dry_run: bool = True
+    default_privacy_status: str = "private"
+    allow_public_publishing: bool = False
+    emergency_kill_switch: bool = False
+    max_uploads_per_day: int = 2
+    youtube_daily_quota_limit: int = 10000
+    upload_quota_cost: int = 1600
+    category_id: str = "23"
+    made_for_kids: bool = False
+    contains_synthetic_media: bool = True
+    policy_acknowledged_by_owner: bool = False
+
+
+class SafetyPolicyConfig(BaseModel):
+    blocked_terms: list[str] = Field(default_factory=list)
+    max_trend_text_chars: int = 500
+    allow_external_assets_without_license: bool = False
+    require_qa_pass_before_upload: bool = True
+
+
+class EnvSettings(BaseSettings):
+    """Environment-variable overrides (secrets kept out of YAML and DB)."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="VOXELRIOT_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    env: str = "development"
+    log_level: str = "INFO"
+    data_dir: Path | None = None
+    output_dir: Path | None = None
+    logs_dir: Path | None = None
+    database_url: str | None = None
+    ollama_host: str | None = None
+    ollama_model: str | None = None
+    ollama_timeout_seconds: int | None = None
+    godot_bin: str | None = None
+    api_host: str | None = None
+    api_port: int | None = None
+    youtube_client_secrets: Path = Path("./config/secrets/client_secrets.json")
+    youtube_token_path: Path = Path("./config/secrets/youtube_token.json")
+    youtube_api_key: str = ""
+    publishing_enabled: bool | None = None
+    dry_run: bool | None = None
+    emergency_kill_switch: bool | None = None
+
+
+class AppConfig(BaseModel):
+    """Unified validated VoxelRiot configuration."""
+
+    root_dir: Path
+    studio: StudioConfig = Field(default_factory=StudioConfig)
+    paths: PathsConfig = Field(default_factory=PathsConfig)
+    ollama: OllamaConfig = Field(default_factory=OllamaConfig)
+    video: VideoConfig = Field(default_factory=VideoConfig)
+    tts: TTSConfig = Field(default_factory=TTSConfig)
+    scheduler: SchedulerConfig = Field(default_factory=SchedulerConfig)
+    quality: QualityConfig = Field(default_factory=QualityConfig)
+    api: APIConfig = Field(default_factory=APIConfig)
+    characters: dict[str, CharacterDef] = Field(default_factory=dict)
+    environments: dict[str, EnvironmentDef] = Field(default_factory=dict)
+    publishing: PublishingPolicyConfig = Field(default_factory=PublishingPolicyConfig)
+    safety: SafetyPolicyConfig = Field(default_factory=SafetyPolicyConfig)
+    env_settings: EnvSettings = Field(default_factory=EnvSettings)
+
+    @property
+    def database_url(self) -> str:
+        if self.env_settings.database_url:
+            return self.env_settings.database_url
+        db_path = (self.resolve_path(self.paths.data_dir) / "voxelriot.db").resolve()
+        return f"sqlite:///{db_path}"
+
+    def resolve_path(self, rel_or_abs: Path | str) -> Path:
+        p = Path(rel_or_abs)
+        return p.resolve() if p.is_absolute() else (self.root_dir / p).resolve()
+
+    def ensure_directories(self) -> None:
+        for p in (
+            self.paths.data_dir,
+            self.paths.output_dir,
+            self.paths.logs_dir,
+            self.paths.assets_dir,
+            self.paths.schemas_dir,
+        ):
+            self.resolve_path(p).mkdir(parents=True, exist_ok=True)
+        for sub in ("voices", "sounds", "fonts", "licenses"):
+            (self.resolve_path(self.paths.assets_dir) / sub).mkdir(parents=True, exist_ok=True)
+        for sub in ("episodes", "previews", "thumbnails", "tmp"):
+            (self.resolve_path(self.paths.output_dir) / sub).mkdir(parents=True, exist_ok=True)
+
+
+def ensure_within(path: Path, allowed_root: Path) -> Path:
+    """Validate that a target path resolves strictly within an authorized directory."""
+    resolved_target = path.resolve()
+    resolved_root = allowed_root.resolve()
+    if resolved_target != resolved_root and resolved_root not in resolved_target.parents:
+        raise ValueError(f"Path '{resolved_target}' escapes allowed directory '{resolved_root}'")
+    return resolved_target
+
+
+def _read_yaml(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    with path.open("r", encoding="utf-8") as fh:
+        loaded = yaml.safe_load(fh)
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def find_project_root(start: Path | None = None) -> Path:
+    """Locate repository root containing pyproject.toml or config/default.yaml."""
+    env_root = os.environ.get("VOXELRIOT_ROOT")
+    if env_root:
+        return Path(env_root).resolve()
+    cursor = (start or Path.cwd()).resolve()
+    for candidate in (cursor, *cursor.parents):
+        if (candidate / "config" / "default.yaml").exists():
+            return candidate
+    return cursor
+
+
+def load_config(root_dir: Path | None = None) -> AppConfig:
+    """Load YAML configs, runtime overrides, and environment overrides."""
+    root = find_project_root(root_dir)
+    config_dir = root / "config"
+
+    default_raw = _read_yaml(config_dir / "default.yaml")
+    chars_raw = _read_yaml(config_dir / "characters.yaml").get("characters", {})
+    envs_raw = _read_yaml(config_dir / "environments.yaml").get("environments", {})
+    policies_raw = _read_yaml(config_dir / "policies.yaml")
+
+    env_settings = EnvSettings(_env_file=root / ".env")
+
+    cfg = AppConfig(
+        root_dir=root,
+        studio=StudioConfig(**default_raw.get("studio", {})),
+        paths=PathsConfig(**default_raw.get("paths", {})),
+        ollama=OllamaConfig(**default_raw.get("ollama", {})),
+        video=VideoConfig(**default_raw.get("video", {})),
+        tts=TTSConfig(**default_raw.get("tts", {})),
+        scheduler=SchedulerConfig(**default_raw.get("scheduler", {})),
+        quality=QualityConfig(**default_raw.get("quality", {})),
+        api=APIConfig(**default_raw.get("api", {})),
+        characters={k: CharacterDef(**v) for k, v in chars_raw.items()},
+        environments={k: EnvironmentDef(**v) for k, v in envs_raw.items()},
+        publishing=PublishingPolicyConfig(**policies_raw.get("publishing", {})),
+        safety=SafetyPolicyConfig(**policies_raw.get("safety", {})),
+        env_settings=env_settings,
+    )
+
+    # Apply persisted non-secret runtime overrides if present.
+    overrides_path = cfg.resolve_path(cfg.paths.data_dir) / "runtime_settings.json"
+    if overrides_path.exists():
+        try:
+            overrides = json.loads(overrides_path.read_text(encoding="utf-8"))
+            apply_runtime_overrides(cfg, overrides)
+        except Exception:
+            pass
+
+    # Environment variables take final precedence over file configs.
+    if env_settings.data_dir is not None:
+        cfg.paths.data_dir = env_settings.data_dir
+    if env_settings.output_dir is not None:
+        cfg.paths.output_dir = env_settings.output_dir
+    if env_settings.logs_dir is not None:
+        cfg.paths.logs_dir = env_settings.logs_dir
+    if env_settings.ollama_host:
+        cfg.ollama.host = env_settings.ollama_host
+    if env_settings.ollama_model:
+        cfg.ollama.model = env_settings.ollama_model
+    if env_settings.ollama_timeout_seconds is not None:
+        cfg.ollama.timeout_seconds = env_settings.ollama_timeout_seconds
+    if env_settings.api_host:
+        cfg.api.host = env_settings.api_host
+    if env_settings.api_port is not None:
+        cfg.api.port = env_settings.api_port
+    if env_settings.publishing_enabled is not None:
+        cfg.publishing.publishing_enabled = env_settings.publishing_enabled
+    if env_settings.dry_run is not None:
+        cfg.publishing.dry_run = env_settings.dry_run
+    if env_settings.emergency_kill_switch is not None:
+        cfg.publishing.emergency_kill_switch = env_settings.emergency_kill_switch
+
+    return cfg
+
+
+def apply_runtime_overrides(cfg: AppConfig, overrides: dict[str, Any]) -> None:
+    """Apply validated non-secret runtime configuration patches onto AppConfig."""
+    section_map = {
+        "ollama": cfg.ollama,
+        "video": cfg.video,
+        "tts": cfg.tts,
+        "scheduler": cfg.scheduler,
+        "quality": cfg.quality,
+        "publishing": cfg.publishing,
+    }
+    for section_name, section_obj in section_map.items():
+        patch = overrides.get(section_name)
+        if isinstance(patch, dict):
+            for key, value in patch.items():
+                if hasattr(section_obj, key):
+                    setattr(section_obj, key, value)
+
+
+def save_runtime_overrides(cfg: AppConfig, overrides: dict[str, Any]) -> Path:
+    """Persist runtime configuration overrides cleanly without secrets."""
+    cfg.ensure_directories()
+    overrides_path = cfg.resolve_path(cfg.paths.data_dir) / "runtime_settings.json"
+    existing: dict[str, Any] = {}
+    if overrides_path.exists():
+        try:
+            existing = json.loads(overrides_path.read_text(encoding="utf-8"))
+        except Exception:
+            existing = {}
+
+    allowed_sections = {"ollama", "video", "tts", "scheduler", "quality", "publishing"}
+    for section, values in overrides.items():
+        if section in allowed_sections and isinstance(values, dict):
+            merged = dict(existing.get(section, {}))
+            merged.update(values)
+            existing[section] = merged
+
+    apply_runtime_overrides(cfg, existing)
+    overrides_path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+    return overrides_path

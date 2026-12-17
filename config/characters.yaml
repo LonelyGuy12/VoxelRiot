@@ -1,0 +1,257 @@
+characters:
+  benny:
+    id: benny
+    display_name: Benny
+    role: unlucky_protagonist
+    personality: "Energetic, innocent, endlessly optimistic, extremely unlucky, makes terrible impulsive decisions with expressive reactions."
+    relationships:
+      bob: "Best friend and unwitting accomplice to Bob's terrible schemes."
+      mia: "Respects Mia's intelligence but constantly forgets her advice."
+      mr_block: "Terrified of Mr. Block yet keeps accidentally offending him."
+      glitch: "Finds Glitch fascinating and immediately regrets touching whatever Glitch drops."
+    appearance:
+      skin_color: "#F3C69F"
+      torso_color: "#2563EB"
+      leg_color: "#1E3A8A"
+      accent_color: "#60A5FA"
+      hair_style: "messy_tuft"
+      hair_color: "#5C3A21"
+      accessories: ["backpack_strap", "red_sneakers"]
+      scale: [1.0, 0.98, 1.0]
+      glitch_fx: false
+    clothing_variations:
+      - name: "classic_blue"
+        torso_color: "#2563EB"
+        leg_color: "#1E3A8A"
+      - name: "gym_hoodie"
+        torso_color: "#3B82F6"
+        leg_color: "#334155"
+    voice:
+      macos_voice: "Junior"
+      piper_model: "en_US-lessac-medium"
+      pitch_semitones: 1.8
+      speed_rate: 1.08
+      volume_db: 0.0
+    caption_color: "#60A5FA"
+    behavior_traits:
+      - "Speaks fast when excited or panicked"
+      - "Walks straight into obvious traps"
+      - "Overreacts physically to small surprises"
+    supported_animations: &all_anims
+      - idle
+      - walk
+      - run
+      - jump
+      - sprint
+      - turn
+      - sit
+      - stand
+      - crawl
+      - fall
+      - trip
+      - dance
+      - ragdoll
+      - teleport
+      - laugh
+      - cry
+      - panic
+      - anger
+      - shock
+      - confusion
+      - embarrassment
+      - facepalm
+      - frustration
+      - celebration
+      - fear
+      - sarcastic_reaction
+      - point
+      - wave
+      - pick_up_object
+      - drop_object
+      - throw_object
+      - open_door
+      - close_door
+      - push_object
+      - shake_hands
+      - hug
+      - use_phone
+      - eat_food
+      - write
+      - interact_furniture
+    supported_expressions: &all_exprs
+      - neutral
+      - smile
+      - frown
+      - shock
+      - angry
+      - confused
+      - crying
+      - panic
+      - sarcastic
+      - embarrassed
+      - smug
+      - wide_eyed
+
+  bob:
+    id: bob
+    display_name: Bob
+    role: chaotic_instigator
+    personality: "Chaotic, mischievous, overconfident despite total incompetence, almost always causes the disaster."
+    relationships:
+      benny: "Uses Benny as a test subject for every dumb idea."
+      mia: "Tries to outsmart Mia and fails spectacularly."
+      mr_block: "Main source of Mr. Block's high blood pressure."
+      glitch: "Secretly competes with Glitch for maximum chaos."
+    appearance:
+      skin_color: "#ECC092"
+      torso_color: "#16A34A"
+      leg_color: "#14532D"
+      accent_color: "#4ADE80"
+      hair_style: "spiky_crop"
+      hair_color: "#222222"
+      accessories: ["backward_cap"]
+      scale: [1.03, 1.0, 1.03]
+      glitch_fx: false
+    clothing_variations:
+      - name: "classic_green"
+        torso_color: "#16A34A"
+        leg_color: "#14532D"
+      - name: "chaos_vest"
+        torso_color: "#22C55E"
+        leg_color: "#1F2937"
+    voice:
+      macos_voice: "Fred"
+      piper_model: "en_US-ryan-medium"
+      pitch_semitones: 0.4
+      speed_rate: 1.05
+      volume_db: 0.5
+    caption_color: "#4ADE80"
+    behavior_traits:
+      - "Brags right before catastrophe"
+      - "Points confidently at terrible plans"
+      - "Laughs at Benny's misfortune"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  mia:
+    id: mia
+    display_name: Mia
+    role: deadpan_realist
+    personality: "Intelligent, sharp-tongued, sarcastic, usually the only sensible person in the room with deadpan reactions."
+    relationships:
+      benny: "Tries to warn Benny three seconds too late."
+      bob: "Unimpressed by Bob's schemes and roasts him mercilessly."
+      mr_block: "Quietly watches Mr. Block lose his mind."
+      glitch: "Deadpan acceptance of Glitch's impossible physics."
+    appearance:
+      skin_color: "#F5D0B5"
+      torso_color: "#9333EA"
+      leg_color: "#4C1D95"
+      accent_color: "#F472B6"
+      hair_style: "sleek_bob"
+      hair_color: "#1E1B4B"
+      accessories: ["round_glasses"]
+      scale: [0.96, 0.99, 0.96]
+      glitch_fx: false
+    clothing_variations:
+      - name: "purple_sweater"
+        torso_color: "#9333EA"
+        leg_color: "#4C1D95"
+      - name: "pink_jacket"
+        torso_color: "#DB2777"
+        leg_color: "#312E81"
+    voice:
+      macos_voice: "Samantha"
+      piper_model: "en_US-amy-medium"
+      pitch_semitones: 0.8
+      speed_rate: 0.98
+      volume_db: 0.0
+    caption_color: "#E879F9"
+    behavior_traits:
+      - "Facepalms smoothly"
+      - "Delivers dry one-liners"
+      - "Uses phone calmly while chaos erupts"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  mr_block:
+    id: mr_block
+    display_name: "Mr. Block"
+    role: strict_authority
+    personality: "Strict, permanently frustrated teacher/boss/authority figure with explosive theatrical reactions."
+    relationships:
+      benny: "Exhausted by Benny's constant accidents."
+      bob: "Assumes Bob is guilty before speaking."
+      mia: "Treats Mia as his only functioning student."
+      glitch: "Refuses to acknowledge supernatural glitches until they explode."
+    appearance:
+      skin_color: "#E6B89C"
+      torso_color: "#1F2937"
+      leg_color: "#111827"
+      accent_color: "#DC2626"
+      hair_style: "flat_top_gray"
+      hair_color: "#6B7280"
+      accessories: ["red_tie", "mustache"]
+      scale: [1.08, 1.08, 1.08]
+      glitch_fx: false
+    clothing_variations:
+      - name: "formal_suit"
+        torso_color: "#1F2937"
+        leg_color: "#111827"
+      - name: "principal_tweed"
+        torso_color: "#4B5563"
+        leg_color: "#1F2937"
+    voice:
+      macos_voice: "Daniel"
+      piper_model: "en_GB-alan-medium"
+      pitch_semitones: -3.2
+      speed_rate: 0.95
+      volume_db: 1.0
+    caption_color: "#F87171"
+    behavior_traits:
+      - "Stands stiffly then snaps dramatically"
+      - "Points aggressively when yelling"
+      - "Deadpan monotone threat delivery"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  glitch:
+    id: glitch
+    display_name: Glitch
+    role: supernatural_wildcard
+    personality: "Unpredictable, cryptic, eerie yet hilarious entity with jittery teleportation and absurd supernatural timing."
+    relationships:
+      benny: "Appears right behind Benny unannounced."
+      bob: "Turns Bob's minor pranks into reality-bending disasters."
+      mia: "Respects Mia's refusal to panic."
+      mr_block: "Breaks every school rule by breaking physics."
+    appearance:
+      skin_color: "#1E293B"
+      torso_color: "#06B6D4"
+      leg_color: "#0F172A"
+      accent_color: "#A855F7"
+      hair_style: "voxel_crown"
+      hair_color: "#22D3EE"
+      accessories: ["floating_cubes", "neon_visor"]
+      scale: [0.98, 1.02, 0.98]
+      glitch_fx: true
+    clothing_variations:
+      - name: "cyber_cyan"
+        torso_color: "#06B6D4"
+        leg_color: "#0F172A"
+      - name: "corrupted_violet"
+        torso_color: "#7C3AED"
+        leg_color: "#09090B"
+    voice:
+      macos_voice: "Zarvox"
+      piper_model: "en_US-libritts-high"
+      pitch_semitones: -1.5
+      speed_rate: 1.04
+      volume_db: 0.5
+    caption_color: "#22D3EE"
+    behavior_traits:
+      - "Teleports into frame mid-sentence"
+      - "Tilts head unnaturally during silence"
+      - "Leaves floating props behind"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs

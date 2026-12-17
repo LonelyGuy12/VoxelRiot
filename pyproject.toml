@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voxelriot"
+version = "0.1.0"
+description = "VoxelRiot — Autonomous local-first AI-powered 3D animation studio"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.2,<3.0",
+    "pyyaml>=6.0",
+    "sqlalchemy>=2.0,<3.0",
+    "apscheduler>=3.10,<4.0",
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "httpx>=0.27,<1.0",
+    "typer>=0.12,<1.0",
+    "rich>=13.7",
+    "structlog>=24.1",
+    "numpy>=1.26",
+    "pillow>=10.3",
+    "google-api-python-client>=2.130",
+    "google-auth-oauthlib>=1.2",
+    "google-auth-httplib2>=0.2",
+]
+
+[project.optional-dependencies]
+tts = [
+    "piper-tts>=1.2",
+]
+asr = [
+    "faster-whisper>=1.0",
+]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+voxelriot = "voxelriot.cli.app:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["voxelriot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

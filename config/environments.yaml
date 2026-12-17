@@ -1,0 +1,274 @@
+environments:
+  classroom:
+    id: classroom
+    display_name: Classroom
+    theme: school
+    wall_color: "#E2E8F0"
+    floor_color: "#C29B61"
+    accent_color: "#166534"
+    ambient_light_color: "#FFFBEB"
+    ambient_energy: 0.9
+    key_light_energy: 1.3
+    props: ["teacher_desk", "chalkboard", "student_desk", "chair", "books", "backpack", "wall_clock", "trash_bin", "door"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.4]
+      desk_left: [-1.4, 0.0, 0.5]
+      desk_right: [1.4, 0.0, 0.5]
+      back_center: [0.0, 0.0, 2.2]
+      doorway: [-3.4, 0.0, -1.8]
+    camera_presets:
+      wide_shot: {pos: [0.0, 2.2, 5.4], look_at: [0.0, 1.05, -0.8], fov: 56}
+      teacher_angle: {pos: [-1.6, 1.65, 0.9], look_at: [0.0, 1.35, -2.4], fov: 46}
+      student_angle: {pos: [0.3, 1.65, -1.4], look_at: [-0.8, 1.25, 0.5], fov: 46}
+
+  school_corridor:
+    id: school_corridor
+    display_name: "School Corridor"
+    theme: school
+    wall_color: "#DBEAFE"
+    floor_color: "#94A3B8"
+    accent_color: "#2563EB"
+    ambient_light_color: "#F8FAFC"
+    ambient_energy: 0.85
+    key_light_energy: 1.15
+    props: ["lockers", "trophy_case", "bulletin_board", "trash_bin", "door", "water_fountain"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.0]
+      desk_left: [-1.1, 0.0, 0.2]
+      desk_right: [1.1, 0.0, 0.4]
+      back_center: [0.0, 0.0, 2.2]
+      doorway: [-2.6, 0.0, -2.5]
+
+  bedroom:
+    id: bedroom
+    display_name: Bedroom
+    theme: home
+    wall_color: "#C7D2FE"
+    floor_color: "#A47551"
+    accent_color: "#4F46E5"
+    ambient_light_color: "#FEF3C7"
+    ambient_energy: 0.85
+    key_light_energy: 1.2
+    props: ["bed", "gaming_desk", "monitor", "chair", "bookshelf", "lamp", "poster", "rug", "door"]
+    spawn_points:
+      front_center: [0.0, 0.0, -1.8]
+      desk_left: [-1.5, 0.0, 0.3]
+      desk_right: [1.4, 0.0, 0.4]
+      back_center: [0.2, 0.0, 2.0]
+      doorway: [3.1, 0.0, -1.6]
+
+  living_room:
+    id: living_room
+    display_name: "Living Room"
+    theme: home
+    wall_color: "#FEF3C7"
+    floor_color: "#B45309"
+    accent_color: "#DC2626"
+    ambient_light_color: "#FFF7ED"
+    ambient_energy: 0.9
+    key_light_energy: 1.2
+    props: ["sofa", "coffee_table", "tv_stand", "lamp", "rug", "bookshelf"]
+    spawn_points:
+      front_center: [0.0, 0.0, -1.6]
+      desk_left: [-1.3, 0.0, 0.4]
+      desk_right: [1.3, 0.0, 0.4]
+      back_center: [0.0, 0.0, 2.1]
+      doorway: [-3.0, 0.0, -1.5]
+
+  supermarket:
+    id: supermarket
+    display_name: Supermarket
+    theme: commercial
+    wall_color: "#F1F5F9"
+    floor_color: "#CBD5E1"
+    accent_color: "#EA580C"
+    ambient_light_color: "#FFFFFF"
+    ambient_energy: 1.0
+    key_light_energy: 1.25
+    props: ["aisle_shelves", "checkout_counter", "shopping_cart", "cereal_boxes", "signage"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.0]
+      desk_left: [-1.2, 0.0, 0.3]
+      desk_right: [1.2, 0.0, 0.3]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -2.0]
+
+  restaurant:
+    id: restaurant
+    display_name: Restaurant
+    theme: commercial
+    wall_color: "#FEE2E2"
+    floor_color: "#78350F"
+    accent_color: "#B91C1C"
+    ambient_light_color: "#FFEDD5"
+    ambient_energy: 0.85
+    key_light_energy: 1.15
+    props: ["dining_table", "chairs", "counter", "menu_board", "food_plate"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.0]
+      desk_left: [-1.3, 0.0, 0.3]
+      desk_right: [1.3, 0.0, 0.3]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [3.0, 0.0, -2.0]
+
+  hospital:
+    id: hospital
+    display_name: Hospital
+    theme: public
+    wall_color: "#E0F2FE"
+    floor_color: "#F8FAFC"
+    accent_color: "#EF4444"
+    ambient_light_color: "#F0F9FF"
+    ambient_energy: 1.0
+    key_light_energy: 1.2
+    props: ["hospital_bed", "monitor_cart", "clipboard", "curtain", "door"]
+    spawn_points:
+      front_center: [0.0, 0.0, -1.9]
+      desk_left: [-1.3, 0.0, 0.3]
+      desk_right: [1.3, 0.0, 0.3]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -2.0]
+
+  police_station:
+    id: police_station
+    display_name: "Police Station"
+    theme: public
+    wall_color: "#CBD5E1"
+    floor_color: "#64748B"
+    accent_color: "#1D4ED8"
+    ambient_light_color: "#E2E8F0"
+    ambient_energy: 0.85
+    key_light_energy: 1.2
+    props: ["officer_desk", "mugshot_wall", "cell_bars", "filing_cabinet", "lamp"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.1]
+      desk_left: [-1.3, 0.0, 0.3]
+      desk_right: [1.3, 0.0, 0.3]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [3.0, 0.0, -2.0]
+
+  city_street:
+    id: city_street
+    display_name: "City Street"
+    theme: outdoor
+    wall_color: "#7DD3FC"
+    floor_color: "#334155"
+    accent_color: "#FACC15"
+    ambient_light_color: "#E0F2FE"
+    ambient_energy: 1.0
+    key_light_energy: 1.4
+    props: ["sidewalk", "street_lamp", "trash_can", "bench", "shop_front", "hydrant"]
+    spawn_points:
+      front_center: [0.0, 0.0, -1.8]
+      desk_left: [-1.4, 0.0, 0.2]
+      desk_right: [1.4, 0.0, 0.2]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.2, 0.0, -1.5]
+
+  park:
+    id: park
+    display_name: Park
+    theme: outdoor
+    wall_color: "#BAE6FD"
+    floor_color: "#22C55E"
+    accent_color: "#15803D"
+    ambient_light_color: "#FEF9C3"
+    ambient_energy: 1.0
+    key_light_energy: 1.4
+    props: ["block_trees", "park_bench", "fountain", "path_stones", "lamp_post"]
+    spawn_points:
+      front_center: [0.0, 0.0, -1.8]
+      desk_left: [-1.4, 0.0, 0.3]
+      desk_right: [1.4, 0.0, 0.3]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -1.0]
+
+  haunted_house:
+    id: haunted_house
+    display_name: "Haunted House"
+    theme: horror_comedy
+    wall_color: "#312E81"
+    floor_color: "#27272A"
+    accent_color: "#A855F7"
+    ambient_light_color: "#6366F1"
+    ambient_energy: 0.45
+    key_light_energy: 0.85
+    props: ["creaky_table", "candlestick", "grand_portrait", "crate", "cobweb_beams", "door"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.0]
+      desk_left: [-1.3, 0.0, 0.4]
+      desk_right: [1.3, 0.0, 0.4]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -2.0]
+
+  office:
+    id: office
+    display_name: Office
+    theme: workplace
+    wall_color: "#E2E8F0"
+    floor_color: "#475569"
+    accent_color: "#0284C7"
+    ambient_light_color: "#F8FAFC"
+    ambient_energy: 0.9
+    key_light_energy: 1.2
+    props: ["boss_desk", "cubicle_panel", "monitor", "water_cooler", "printer", "chair"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.2]
+      desk_left: [-1.3, 0.0, 0.4]
+      desk_right: [1.3, 0.0, 0.4]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -2.0]
+
+  prison:
+    id: prison
+    display_name: Prison
+    theme: comedy
+    wall_color: "#64748B"
+    floor_color: "#475569"
+    accent_color: "#F97316"
+    ambient_light_color: "#CBD5E1"
+    ambient_energy: 0.75
+    key_light_energy: 1.1
+    props: ["cell_bars", "bunk_bed", "metal_table", "bench", "security_light"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.0]
+      desk_left: [-1.2, 0.0, 0.4]
+      desk_right: [1.2, 0.0, 0.4]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [2.8, 0.0, -2.0]
+
+  playground:
+    id: playground
+    display_name: Playground
+    theme: outdoor
+    wall_color: "#7DD3FC"
+    floor_color: "#4ADE80"
+    accent_color: "#F59E0B"
+    ambient_light_color: "#FEF3C7"
+    ambient_energy: 1.0
+    key_light_energy: 1.4
+    props: ["slide", "swing_frame", "sandbox", "bench", "block_trees"]
+    spawn_points:
+      front_center: [0.0, 0.0, -1.8]
+      desk_left: [-1.4, 0.0, 0.4]
+      desk_right: [1.4, 0.0, 0.4]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -1.5]
+
+  space_station:
+    id: space_station
+    display_name: "Space Station"
+    theme: sci_fi
+    wall_color: "#1E293B"
+    floor_color: "#0F172A"
+    accent_color: "#22D3EE"
+    ambient_light_color: "#38BDF8"
+    ambient_energy: 0.7
+    key_light_energy: 1.25
+    props: ["control_console", "holo_table", "viewport_window", "airlock_door", "cargo_pod"]
+    spawn_points:
+      front_center: [0.0, 0.0, -2.1]
+      desk_left: [-1.3, 0.0, 0.3]
+      desk_right: [1.3, 0.0, 0.3]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.1, 0.0, -1.9]

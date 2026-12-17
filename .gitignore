@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+client_secret*.json
+client_secrets*.json
+token*.json
+youtube_token*.json
+config/secrets/
+secrets/
+
+# Database, Runtime Data, Outputs & Logs
+data/
+output/
+logs/
+*.db
+*.sqlite
+*.sqlite3
+*.mp4
+*.mov
+*.wav
+*.avi
+
+# Godot
+godot/.godot/
+godot/*.import
+godot/export_presets.cfg
+
+# Dashboard
+dashboard/node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride

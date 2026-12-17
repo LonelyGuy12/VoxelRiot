@@ -2,7 +2,23 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, Field
+
+
+def _clamp_fov(v: object) -> float:
+    try:
+        return max(28.0, min(85.0, float(v)))
+    except Exception:
+        return 46.0
+
+
+def _clamp_dutch(v: object) -> float:
+    try:
+        return max(-22.0, min(22.0, float(v)))
+    except Exception:
+        return 0.0
 
 
 class TrendReport(BaseModel):
@@ -91,8 +107,8 @@ class StoryboardShot(BaseModel):
     shot_type: str = "medium_shot"
     camera_target: str | None = None
     transition: str = "cut"
-    fov_deg: float = Field(default=46.0, ge=28.0, le=80.0)
-    dutch_deg: float = Field(default=0.0, ge=-22.0, le=22.0)
+    fov_deg: Annotated[float, BeforeValidator(_clamp_fov)] = 46.0
+    dutch_deg: Annotated[float, BeforeValidator(_clamp_dutch)] = 0.0
     sound_cue: str | None = None
     lighting_preset: str | None = None
 

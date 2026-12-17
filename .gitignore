@@ -27,6 +27,7 @@ secrets/
 data/
 output/
 logs/
+references/
 assets/voices/*.onnx
 assets/voices/*.onnx.json
 assets/sounds/*.wav

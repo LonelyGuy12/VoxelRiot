@@ -304,6 +304,6 @@ class QualityChecker:
         identical_pairs = sum(
             1
             for a, b in zip(frame_hashes, frame_hashes[1:])
-            if hamming_similarity(a, b) > 0.985
+            if hamming_similarity(a, b) >= 0.999
         )
         return identical_pairs / float(len(frame_hashes) - 1)

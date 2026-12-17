@@ -187,6 +187,10 @@ class ProductionOrchestrator:
                     analytics_guidance=guidance,
                     offline=offline,
                     seed=(seed + attempt * 97) if seed is not None else None,
+                    duration_preset=duration_preset,
+                    category_hint=category_hint,
+                    environment_hint=environment_hint,
+                    router=self.router,
                 )
                 ep_dir = self._episode_work_dir(draft.episode_id)
                 draft_path = ep_dir / "draft_timeline.json"
@@ -216,6 +220,9 @@ class ProductionOrchestrator:
                     preview=preview,
                     checkpoint={},
                     started_t0=t0,
+                    preset_override=preset_override,
+                    preview_revision_gate=preview_revision_gate,
+                    output_subdir=output_subdir,
                 )
 
             if not result["qa_passed"]:

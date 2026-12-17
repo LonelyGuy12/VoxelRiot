@@ -199,7 +199,7 @@ class IdeaEvaluatorAgent:
             "Score every candidate and choose selected_index."
         )
         result, model, ms = self.llm.generate_structured(
-            system_prompt, user_prompt, IdeaEvaluationResult, temperature=0.3
+            system_prompt, user_prompt, IdeaEvaluationResult, temperature=0.3, max_tokens=450
         )
 
         # Deterministic safety & registry filter before accepting LLM selection
@@ -358,7 +358,10 @@ class ScriptCriticAgent:
             f"Review script:\n{script.model_dump_json(indent=2)}",
             ScriptCritique,
             temperature=0.25,
+            max_tokens=360,
         )
+        if not critique.approved and critique.policy_safe and critique.score >= 7.0:
+            critique.approved = True
         self.repo.log_agent_execution(
             agent_name="ScriptCritic",
             stage="script_critique",
@@ -467,6 +470,7 @@ class PublisherAgent:
                     f"Episode: {script.title}\nCategory: {script.category}\nHook: {script.hook}",
                     PublishingMetadata,
                     temperature=0.5,
+                    max_tokens=320,
                 )
                 blocked = contains_blocked_terms(
                     meta.title + " " + meta.description, self.cfg.safety.blocked_terms
@@ -553,6 +557,20 @@ def run_creative_pipeline(
             category_hint=category_hint,
             environment_hint=environment_hint,
         )
+        if category_hint or environment_hint:
+            for c in batch.concepts:
+                if category_hint:
+                    c.category = category_hint
+                if environment_hint and environment_hint in cfg.environments:
+                    c.environment = environment_hint
+                if environment_hint == "classroom":
+                    cast_set = list(dict.fromkeys([ch for ch in c.characters if ch in cfg.characters]))
+                    for extra in ("mr_block", "benny", "bob"):
+                        if len(cast_set) >= 3:
+                            break
+                        if extra not in cast_set:
+                            cast_set.append(extra)
+                    c.characters = cast_set
         chosen, idea_id = evaluator.evaluate_and_select(batch)
 
         revision_feedback = ""

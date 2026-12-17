@@ -34,24 +34,24 @@ def main() -> None:
     specs = [
         {
             "label": "Episode A — School Comedy (Classroom)",
-            "theme": "Mr. Block catches Benny using a ridiculously terrible shortcut for a pop quiz while Bob eggs him on",
+            "theme": "Mr. Block holds an intense classroom spelling bee while Benny uses Bob's broken autocorrect megaphone",
             "category_hint": "school_comedy",
             "environment_hint": "classroom",
-            "seed": 201,
+            "seed": 301,
         },
         {
             "label": "Episode B — Horror Comedy (Haunted House)",
-            "theme": "Benny and Bob investigate spooky footsteps in the Haunted House until Glitch playfully spooks them",
+            "theme": "Benny and Bob investigate spooky candles in the Haunted House until Glitch playfully spooks them",
             "category_hint": "horror_comedy",
             "environment_hint": "haunted_house",
-            "seed": 202,
+            "seed": 302,
         },
         {
             "label": "Episode C — Outdoor Friendship Comedy (Park)",
-            "theme": "Bob convinces Benny and Mia to follow a crazy obstacle shortcut across the park bench and fountain",
+            "theme": "Bob convinces Benny and Mia he reserved the golden park bench ignoring the bright wet paint sign",
             "category_hint": "friendship_comedy",
             "environment_hint": "park",
-            "seed": 203,
+            "seed": 303,
         },
     ]
 

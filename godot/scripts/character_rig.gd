@@ -348,9 +348,9 @@ func _build_skeleton_and_meshes() -> void:
 	head_mount = _attach_bone("head")
 	_add_beveled(head_mount, Vector3(0.24, 0.10, 0.24), Vector3(0.0, 0.01, 0.0), skin_mat, Vector3.ZERO, 0.03)
 	_add_beveled(head_mount, Vector3(0.58, 0.56, 0.54), Vector3(0.0, 0.29, 0.0), skin_mat, Vector3.ZERO, 0.06)
-	# Subtle side ears
-	_add_beveled(head_mount, Vector3(0.06, 0.13, 0.09), Vector3(-0.30, 0.29, 0.01), skin_mat, Vector3.ZERO, 0.02)
-	_add_beveled(head_mount, Vector3(0.06, 0.13, 0.09), Vector3(0.30, 0.29, 0.01), skin_mat, Vector3.ZERO, 0.02)
+	# Clean crisp ears (unbeveled to avoid specular rim crease on thin sides)
+	_add_box(head_mount, Vector3(0.055, 0.13, 0.085), Vector3(-0.30, 0.29, 0.01), skin_mat)
+	_add_box(head_mount, Vector3(0.055, 0.13, 0.085), Vector3(0.30, 0.29, 0.01), skin_mat)
 
 	_build_hair(head_mount, str(appearance.get("hair_style", "messy_tuft")), hair_mat, accent_mat, accessories)
 	_build_face_rig(head_mount, skin_mat, accessories)

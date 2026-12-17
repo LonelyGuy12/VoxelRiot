@@ -129,14 +129,14 @@ class PostProducer:
                 "[dial_bus]asplit=2[dial_main][dial_sc];"
                 "[sfx_bus][dial_sc]sidechaincompress=threshold=0.04:ratio=6:attack=15:release=260[sfx_ducked];"
                 "[0:a][dial_main][sfx_ducked]amix=inputs=3:duration=first:normalize=0,"
-                f"loudnorm=I={self.cfg.video.target_lufs}:TP={self.cfg.video.true_peak_db}:LRA=11,"
-                "alimiter=limit=0.92,aformat=channel_layouts=stereo[aout]"
+                f"loudnorm=I={self.cfg.video.target_lufs}:TP={min(-2.0, self.cfg.video.true_peak_db)}:LRA=11,"
+                "alimiter=limit=0.78:level=disabled,volume=-1.0dB,aformat=channel_layouts=stereo[aout]"
             )
         else:
             filter_parts.append(
                 "[0:a][dial_bus]amix=inputs=2:duration=first:normalize=0,"
-                f"loudnorm=I={self.cfg.video.target_lufs}:TP={self.cfg.video.true_peak_db}:LRA=11,"
-                "alimiter=limit=0.92,aformat=channel_layouts=stereo[aout]"
+                f"loudnorm=I={self.cfg.video.target_lufs}:TP={min(-2.0, self.cfg.video.true_peak_db)}:LRA=11,"
+                "alimiter=limit=0.78:level=disabled,volume=-1.0dB,aformat=channel_layouts=stereo[aout]"
             )
 
         cmd = [

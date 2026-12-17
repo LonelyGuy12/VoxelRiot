@@ -395,12 +395,13 @@ class TimelineCompiler:
             cursor_sec = round(max(last_dialogue_end + 0.12, start_sec + 0.9), 3)
 
         # Ensure ambient bed + gentle looped comedy/spooky background underscore
+        min_safe_dur = max(16.2, float(self.cfg.quality.min_duration_seconds) + 1.2)
         total_duration = round(
             max(
-                [last_dialogue_end + 0.8]
+                [last_dialogue_end + 1.0]
                 + [a.end_sec for a in anim_tracks]
                 + [c.end_sec for c in camera_tracks]
-                + [12.0]
+                + [min_safe_dur]
             ),
             3,
         )

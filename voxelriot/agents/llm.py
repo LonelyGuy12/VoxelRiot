@@ -41,6 +41,7 @@ class RoutedLLMClient:
         agent_name: str = "creative_writer",
         images_base64: list[str] | None = None,
         episode_id: str | None = None,
+        max_tokens: int = 1600,
     ) -> tuple[T, str, int]:
         try:
             parsed, resp = self.router.generate_structured(
@@ -49,6 +50,7 @@ class RoutedLLMClient:
                 user_prompt=user_prompt,
                 schema_cls=schema_cls,
                 temperature=temperature,
+                max_tokens=max_tokens,
                 images_base64=images_base64,
                 episode_id=episode_id,
             )
@@ -99,6 +101,8 @@ class OllamaClient:
         schema_cls: type[T],
         temperature: float | None = None,
         max_retries: int | None = None,
+        max_tokens: int = 1600,
+        **_kwargs: object,
     ) -> tuple[T, str, int]:
         """Call Ollama with JSON schema constraint and bounded validation retries."""
         model = self.resolve_model()

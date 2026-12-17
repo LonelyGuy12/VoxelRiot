@@ -91,22 +91,28 @@ func update_camera(
 				var sec: Node3D = characters.get(secondary_id, null)
 				if sec != null and sec != target_char:
 					var mid := (target_char.position + sec.position) * 0.5
-					var span := target_char.position.distance_to(sec.position)
+					var pair_vec := sec.position - target_char.position
+					pair_vec.y = 0.0
+					var span := maxf(1.2, pair_vec.length())
+					var perp := pair_vec.normalized().cross(Vector3.UP).normalized()
+					# Pick the open side facing center of room or positive Z so both characters stay visible in 3/4 view
+					if perp.dot(fwd) < 0.0:
+						perp = -perp
 					desired_look = mid + Vector3(0.0, 1.38, 0.0)
-					desired_pos = mid + Vector3(0.35, 1.68, maxf(3.3, span * 1.65))
-					desired_fov = 54.0
+					desired_pos = mid + perp * clampf(span * 1.35, 2.3, 3.6) + Vector3(0.0, 1.66, 0.0)
+					desired_fov = 48.0
 				else:
 					desired_look = chest_pos + Vector3(0.0, 0.14, 0.0)
-					desired_pos = cpos + fwd * 2.6 + right * 0.55 + Vector3(0.0, 1.56, 0.0)
-					desired_fov = 55.0
+					desired_pos = cpos + fwd * 2.15 + right * 0.45 + Vector3(0.0, 1.56, 0.0)
+					desired_fov = 48.0
 			"medium_shot":
-				desired_look = chest_pos + Vector3(0.0, 0.14, 0.0)
-				desired_pos = cpos + fwd * 2.45 + right * 0.60 + Vector3(0.0, 1.56, 0.0)
-				desired_fov = 54.0
+				desired_look = chest_pos + Vector3(0.0, 0.15, 0.0)
+				desired_pos = cpos + fwd * 1.95 + right * 0.42 + Vector3(0.0, 1.56, 0.0)
+				desired_fov = 46.0
 			"close_up", "reaction_shot", "focus_pull":
-				desired_look = head_pos + Vector3(0.0, -0.05, 0.0)
-				desired_pos = cpos + fwd * 2.02 + right * 0.24 + Vector3(0.0, 1.68, 0.0)
-				desired_fov = 48.0
+				desired_look = head_pos + Vector3(0.0, -0.04, 0.0)
+				desired_pos = cpos + fwd * 1.58 + right * 0.18 + Vector3(0.0, 1.68, 0.0)
+				desired_fov = 42.0
 			"extreme_close_up":
 				desired_look = head_pos
 				desired_pos = cpos + fwd * 1.42 + Vector3(0.0, 1.72, 0.0)

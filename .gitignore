@@ -47,6 +47,7 @@ godot/export_presets.cfg
 dashboard/node_modules/
 dashboard/dist/
 dashboard/.vite/
+*.tsbuildinfo
 
 # macOS
 .DS_Store

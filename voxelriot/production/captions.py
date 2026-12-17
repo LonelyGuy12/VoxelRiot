@@ -91,13 +91,14 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 continue
             chunk_start = chunk[0][1]
             chunk_end = max(chunk_start + 0.15, chunk[-1][2])
-            # Speaker badge above the caption chunk
+            # Speaker badge above the caption chunk with crisp pop-in animation
             events.append(
                 f"Dialogue: 1,{_fmt_ass_time(chunk_start)},{_fmt_ass_time(chunk_end)},SpeakerTag,,0,0,0,,"
-                f"{{\\c{char_ass}\\b1}}{_escape_ass(speaker_label.upper())}"
+                f"{{\\c{char_ass}\\b1\\fscx90\\fscy90\\t(0,80,\\fscx104\\fscy104)\\t(80,150,\\fscx100\\fscy100)}}"
+                f"{_escape_ass(speaker_label.upper())}"
             )
 
-            # Active word-by-word highlight events inside chunk
+            # Active word-by-word highlight events inside chunk with punchy Shorts pop
             for active_idx, (_w, w_start, w_end) in enumerate(chunk):
                 seg_start = w_start
                 seg_end = max(seg_start + 0.05, chunk[active_idx + 1][1] if active_idx + 1 < len(chunk) else chunk_end)
@@ -105,11 +106,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 for j, (word_txt, _, _) in enumerate(chunk):
                     safe_word = _escape_ass(word_txt)
                     if j == active_idx:
-                        rendered_words.append(f"{{\\c{highlight_ass}\\fscx112\\fscy112}}{safe_word}{{\\fscx100\\fscy100\\c&H00FFFFFF&}}")
+                        rendered_words.append(f"{{\\c{highlight_ass}\\fscx114\\fscy114}}{safe_word}{{\\fscx100\\fscy100\\c&H00FFFFFF&}}")
                     else:
                         rendered_words.append(f"{{\\c&H00FFFFFF&}}{safe_word}")
+                pop_tag = "{\\fscx95\\fscy95\\t(0,55,\\fscx102\\fscy102)\\t(55,110,\\fscx100\\fscy100)}" if active_idx == 0 else ""
                 events.append(
                     f"Dialogue: 0,{_fmt_ass_time(seg_start)},{_fmt_ass_time(seg_end)},Caption,,0,0,0,,"
+                    + pop_tag
                     + " ".join(rendered_words)
                 )
 

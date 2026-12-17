@@ -1,6 +1,6 @@
 extends Node3D
 
-## Main deterministic timeline playback controller for VoxelRiot Godot 4 rendering.
+## VoxelRiot 2.0 Main Deterministic Timeline Playback Controller for Godot 4.
 
 const BlockCharacterScript = preload("res://scripts/character_rig.gd")
 const EnvironmentBuilderScript = preload("res://scripts/environment_builder.gd")
@@ -18,8 +18,8 @@ var total_frames: int = 600
 var total_duration_sec: float = 20.0
 var frame_index: int = 0
 var base_ambient_color: Color = Color.html("#FFFBEB")
-var base_ambient_energy: float = 0.9
-var base_key_energy: float = 1.3
+var base_ambient_energy: float = 0.65
+var base_key_energy: float = 1.15
 
 
 func _ready() -> void:
@@ -37,7 +37,6 @@ func _ready() -> void:
 		return
 	manifest = parsed
 
-	# Support either compiled manifests or direct draft timelines
 	if not manifest.has("animation_tracks") and (manifest.has("events") or manifest.has("timeline")):
 		manifest = _compile_minimal_draft(manifest)
 
@@ -50,12 +49,18 @@ func _ready() -> void:
 		var target_h := int(manifest.get("height", 1920))
 		get_window().size = Vector2i(target_w, target_h)
 
+	var render_cfg: Dictionary = manifest.get("render_settings", {})
+	var msaa_val := int(render_cfg.get("msaa", 2))
+	if msaa_val >= 4:
+		get_viewport().msaa_3d = Viewport.MSAA_4X
+	elif msaa_val >= 2:
+		get_viewport().msaa_3d = Viewport.MSAA_2X
+
 	_setup_lighting_and_world()
 	_setup_environment()
 	_setup_characters()
 	_setup_camera_and_overlay()
 
-	# Render initial frame t=0 cleanly before frame 0 is captured
 	_apply_frame(0.0)
 
 
@@ -77,32 +82,92 @@ func _resolve_timeline_arg() -> String:
 
 func _setup_lighting_and_world() -> void:
 	var env_cfg: Dictionary = manifest.get("environment_config", {})
+	var style_cfg: Dictionary = manifest.get("visual_style", {})
+	var render_cfg: Dictionary = manifest.get("render_settings", {})
+	var env_id := str(manifest.get("environment", "classroom"))
+	var theme := str(env_cfg.get("theme", "school"))
+	var is_outdoor := theme == "outdoor" or env_id in ["park", "playground", "city_street"]
+
 	base_ambient_color = Color.html(str(env_cfg.get("ambient_light_color", "#FFFBEB")))
-	base_ambient_energy = float(env_cfg.get("ambient_energy", 0.52))
-	base_key_energy = float(env_cfg.get("key_light_energy", 0.92))
+	base_ambient_energy = float(env_cfg.get("ambient_energy", 0.65))
+	base_key_energy = float(env_cfg.get("key_light_energy", 1.15))
 
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color.html("#0F172A")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = base_ambient_color
+	if is_outdoor:
+		var sky := Sky.new()
+		var psky := ProceduralSkyMaterial.new()
+		psky.sky_top_color = Color.html("#38BDF8")
+		psky.sky_horizon_color = Color.html("#BAE6FD")
+		psky.ground_bottom_color = Color.html("#15803D")
+		psky.ground_horizon_color = Color.html("#86EFAC")
+		sky.sky_material = psky
+		env.background_mode = Environment.BG_SKY
+		env.sky = sky
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	else:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color.html("#0F172A")
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = base_ambient_color
+
 	env.ambient_light_energy = base_ambient_energy
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.96
+
+	# Subtle SSAO grounding shadows & selective bloom on Forward+
+	if bool(render_cfg.get("ssao_enabled", true)):
+		env.ssao_enabled = true
+		env.ssao_radius = 0.85
+		env.ssao_intensity = float(style_cfg.get("ssao_intensity", 0.65))
+
+	if bool(render_cfg.get("glow_enabled", true)):
+		env.glow_enabled = true
+		env.glow_bloom = minf(0.12, float(style_cfg.get("bloom_intensity", 0.10)))
+		env.glow_hdr_threshold = 1.25
+		env.glow_intensity = 0.35
+
+	env.adjustment_enabled = true
+	env.adjustment_saturation = float(style_cfg.get("saturation", 1.10))
+	env.adjustment_contrast = float(style_cfg.get("contrast", 1.05))
+
+	# Atmospheric depth haze for horror-comedy or large outdoors
+	if env_id == "haunted_house" or style_cfg.get("style_id", "") == "spooky_cartoons":
+		env.fog_enabled = true
+		env.fog_light_color = Color.html("#312E81")
+		env.fog_density = 0.032
+		if bool(render_cfg.get("volumetric_fog_enabled", false)):
+			env.volumetric_fog_enabled = true
+			env.volumetric_fog_density = 0.018
+			env.volumetric_fog_albedo = Color.html("#4C1D95")
+	elif is_outdoor:
+		env.fog_enabled = true
+		env.fog_light_color = Color.html("#BAE6FD")
+		env.fog_density = 0.012
+
 	world_env.environment = env
 	add_child(world_env)
 
+	# Three-Point Studio Light Rig: Key + Cool Fill + Specular Rim Backlight
 	var key_light := DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-52.0, 28.0, 0.0)
 	key_light.light_energy = base_key_energy
 	key_light.shadow_enabled = true
+	key_light.shadow_blur = 1.8
 	add_child(key_light)
 
 	var fill_light := DirectionalLight3D.new()
-	fill_light.rotation_degrees = Vector3(-35.0, -140.0, 0.0)
-	fill_light.light_energy = 0.45
+	fill_light.rotation_degrees = Vector3(-30.0, -135.0, 0.0)
+	fill_light.light_energy = 0.44
 	fill_light.light_color = Color.html("#DBEAFE")
 	add_child(fill_light)
+
+	var rim_light := DirectionalLight3D.new()
+	rim_light.rotation_degrees = Vector3(-22.0, 165.0, 0.0)
+	var rim_energy := float(style_cfg.get("rim_energy", 0.85))
+	rim_light.light_energy = rim_energy
+	rim_light.light_color = Color.html("#E0F2FE")
+	add_child(rim_light)
 
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
@@ -113,7 +178,7 @@ func _setup_lighting_and_world() -> void:
 
 	vfx_manager = VfxManagerScript.new()
 	add_child(vfx_manager)
-	vfx_manager.setup(world_env, key_light, fill_light, fade_rect)
+	vfx_manager.setup(world_env, key_light, fill_light, rim_light, fade_rect, rim_energy)
 
 
 func _setup_environment() -> void:
@@ -151,6 +216,7 @@ func _setup_camera_and_overlay() -> void:
 func _apply_frame(t: float) -> void:
 	var anim_tracks: Array = manifest.get("animation_tracks", [])
 	var expr_tracks: Array = manifest.get("expression_tracks", [])
+	var reaction_tracks: Array = manifest.get("reaction_tracks", [])
 	var dialogue_tracks: Array = manifest.get("dialogue_tracks", [])
 	var camera_tracks: Array = manifest.get("camera_tracks", [])
 	var lighting_tracks: Array = manifest.get("lighting_tracks", [])
@@ -159,22 +225,33 @@ func _apply_frame(t: float) -> void:
 
 	var speaker_id := ""
 	var lip_amp := 0.0
+	var active_viseme := "rest"
 	for d in dialogue_tracks:
 		var ds := float(d.get("start_sec", 0.0))
 		var de := float(d.get("end_sec", 0.0))
 		if t >= ds and t <= de:
 			speaker_id = str(d.get("character", ""))
-			var frames: Array = d.get("lip_sync_frames", [])
-			if not frames.is_empty():
-				var idx := clampi(int(round((t - ds) * float(fps))), 0, frames.size() - 1)
-				lip_amp = float(frames[idx])
+			var vframes: Array = d.get("viseme_frames", [])
+			if not vframes.is_empty():
+				var v_idx := clampi(int(round((t - ds) * float(fps))), 0, vframes.size() - 1)
+				var vf: Dictionary = vframes[v_idx]
+				active_viseme = str(vf.get("shape", "AA"))
+				lip_amp = float(vf.get("openness", 0.5))
 			else:
-				lip_amp = 0.25 + 0.65 * absf(sin((t - ds) * 14.0))
+				var frames: Array = d.get("lip_sync_frames", [])
+				if not frames.is_empty():
+					var idx := clampi(int(round((t - ds) * float(fps))), 0, frames.size() - 1)
+					lip_amp = float(frames[idx])
+					active_viseme = "AA" if lip_amp > 0.35 else "EE"
+				else:
+					lip_amp = 0.25 + 0.65 * absf(sin((t - ds) * 14.0))
+					active_viseme = "AA"
 			break
 
 	for cid in characters.keys():
 		var ch: Node3D = characters[cid]
 		var anim := "idle"
+		var anim_intensity := 1.0
 		var target_pos: Vector3 = ch.current_pos
 		var target_char_id := ""
 		var has_target_pos := false
@@ -182,6 +259,7 @@ func _apply_frame(t: float) -> void:
 		for a in anim_tracks:
 			if str(a.get("character", "")) == cid and t >= float(a.get("start_sec", 0.0)) and t <= float(a.get("end_sec", 0.0)):
 				anim = str(a.get("animation", "idle"))
+				anim_intensity = float(a.get("intensity", 1.0))
 				target_char_id = str(a.get("target_character", ""))
 				if a.get("target_position") != null:
 					var tp: Array = a.get("target_position")
@@ -191,24 +269,53 @@ func _apply_frame(t: float) -> void:
 				break
 
 		var expr := "neutral"
+		var has_explicit_expr := false
 		for ex in expr_tracks:
 			if str(ex.get("character", "")) == cid and t >= float(ex.get("start_sec", 0.0)) and t <= float(ex.get("end_sec", 0.0)):
 				expr = str(ex.get("expression", "neutral"))
+				has_explicit_expr = true
+				break
+
+		var listener_gest := ""
+		var react_look_id := ""
+		for rx in reaction_tracks:
+			if str(rx.get("character", "")) == cid and t >= float(rx.get("start_sec", 0.0)) and t <= float(rx.get("end_sec", 0.0)):
+				if not has_explicit_expr:
+					expr = str(rx.get("expression", "neutral"))
+				listener_gest = str(rx.get("gesture", ""))
+				react_look_id = str(rx.get("look_at_character", ""))
+				if anim == "idle" and listener_gest in ["facepalm", "shrug", "stare_disbelief", "double_take", "recoil_shock", "laugh", "panic", "frustration", "wave", "sarcastic_reaction"]:
+					anim = listener_gest
 				break
 
 		var look_pos := Vector3(0.0, 1.4, 2.0)
 		var has_look := false
 		if not target_char_id.is_empty() and characters.has(target_char_id):
-			look_pos = characters[target_char_id].position
+			look_pos = characters[target_char_id].position + Vector3(0.0, 1.45, 0.0)
+			has_look = true
+		elif not react_look_id.is_empty() and characters.has(react_look_id):
+			look_pos = characters[react_look_id].position + Vector3(0.0, 1.45, 0.0)
 			has_look = true
 		elif not speaker_id.is_empty() and speaker_id != cid and characters.has(speaker_id):
-			look_pos = characters[speaker_id].position
+			look_pos = characters[speaker_id].position + Vector3(0.0, 1.45, 0.0)
 			has_look = true
 		elif has_target_pos:
-			look_pos = target_pos
+			look_pos = target_pos + Vector3(0.0, 1.45, 0.0)
 			has_look = true
 
-		ch.update_state(t, anim, expr, lip_amp, speaker_id == cid, target_pos, look_pos, has_look)
+		ch.update_state(
+			t,
+			anim,
+			expr,
+			lip_amp,
+			speaker_id == cid,
+			target_pos,
+			look_pos,
+			has_look,
+			active_viseme if speaker_id == cid else "rest",
+			anim_intensity,
+			listener_gest
+		)
 
 	var active_shot: Dictionary = {"shot_type": "wide_shot", "start_sec": 0.0, "end_sec": total_duration_sec}
 	for c in camera_tracks:

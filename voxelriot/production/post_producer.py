@@ -59,18 +59,29 @@ class PostProducer:
             subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=True)
             return out_wav
 
-        inputs: list[str] = ["-f", "lavfi", "-t", f"{total_dur:.3f}", "-i", f"anullsrc=r={sr}:cl=mono"]
+        inputs: list[str] = ["-f", "lavfi", "-t", f"{total_dur:.3f}", "-i", f"anullsrc=r={sr}:cl=stereo"]
         filter_parts: list[str] = []
         dial_labels: list[str] = []
         sfx_labels: list[str] = []
         input_idx = 1
 
+        char_pan_map: dict[str, float] = {}
+        for cs in manifest.characters:
+            if cs.position:
+                char_pan_map[cs.id] = max(-0.55, min(0.55, float(cs.position[0]) / 3.2))
+
+        indoor = manifest.environment not in {"park", "playground", "city_street"}
         for d in dialogue_cues:
             inputs.extend(["-i", str(d.audio_path)])
             delay_ms = max(0, int(round(d.start_sec * 1000)))
             lbl = f"d{input_idx}"
+            pan = char_pan_map.get(d.character, 0.0)
+            left_g = round(max(0.35, min(1.0, 0.88 - pan * 0.35)), 3)
+            right_g = round(max(0.35, min(1.0, 0.88 + pan * 0.35)), 3)
+            reverb = ",aecho=0.85:0.78:26:0.12" if indoor else ""
             filter_parts.append(
-                f"[{input_idx}:a]aformat=sample_rates={sr}:channel_layouts=mono,adelay={delay_ms}|{delay_ms}[{lbl}]"
+                f"[{input_idx}:a]aformat=sample_rates={sr}:channel_layouts=stereo,"
+                f"pan=stereo|c0={left_g}*c0|c1={right_g}*c1{reverb},adelay={delay_ms}|{delay_ms}[{lbl}]"
             )
             dial_labels.append(f"[{lbl}]")
             input_idx += 1
@@ -79,15 +90,17 @@ class PostProducer:
             inputs.extend(["-i", str(s.audio_path)])
             delay_ms = max(0, int(round(s.start_sec * 1000)))
             lbl = f"s{input_idx}"
-            # Loop room_ambience across full duration if needed
-            if s.sound_id == "room_ambience":
+            left_g = round(max(0.3, min(1.0, 0.85 - s.pan * 0.45)), 3)
+            right_g = round(max(0.3, min(1.0, 0.85 + s.pan * 0.45)), 3)
+            if s.sound_id in {"room_ambience", "outdoor_wind"}:
                 filter_parts.append(
                     f"[{input_idx}:a]aloop=loop=-1:size=2e+09,atrim=0:{total_dur:.3f},"
-                    f"aformat=sample_rates={sr}:channel_layouts=mono,volume={s.volume_db}dB[{lbl}]"
+                    f"aformat=sample_rates={sr}:channel_layouts=stereo,volume={s.volume_db}dB[{lbl}]"
                 )
             else:
                 filter_parts.append(
-                    f"[{input_idx}:a]aformat=sample_rates={sr}:channel_layouts=mono,"
+                    f"[{input_idx}:a]aformat=sample_rates={sr}:channel_layouts=stereo,"
+                    f"pan=stereo|c0={left_g}*c0|c1={right_g}*c1,"
                     f"volume={s.volume_db}dB,adelay={delay_ms}|{delay_ms}[{lbl}]"
                 )
             sfx_labels.append(f"[{lbl}]")
@@ -161,9 +174,9 @@ class PostProducer:
         work_dir.mkdir(parents=True, exist_ok=True)
         final_mp4_path.parent.mkdir(parents=True, exist_ok=True)
 
-        target_w = self.cfg.video.preview_width if preview else manifest.width
-        target_h = self.cfg.video.preview_height if preview else manifest.height
-        target_fps = self.cfg.video.preview_fps if preview else manifest.fps
+        target_w = self.cfg.video.preview_width if preview else self.cfg.video.width
+        target_h = self.cfg.video.preview_height if preview else self.cfg.video.height
+        target_fps = self.cfg.video.preview_fps if preview else min(60, max(24, manifest.fps))
 
         # Generate scaled manifest view for caption coordinate layout
         caption_manifest = manifest.model_copy(update={"width": target_w, "height": target_h})

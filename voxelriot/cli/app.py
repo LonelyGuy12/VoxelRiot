@@ -199,14 +199,24 @@ def status() -> None:
 def generate(
     theme: str = typer.Option("", "--theme", "-t", help="Optional comedy topic/theme seed"),
     preview: bool = typer.Option(False, "--preview", help="Render lower-res fast preview"),
-    offline_demo: bool = typer.Option(False, "--offline", help="Use offline fallback without Ollama"),
+    offline_demo: bool = typer.Option(False, "--offline", help="Use offline fallback without LLM"),
+    preset: str = typer.Option("", "--preset", help="Render quality preset (preview|balanced|high|ultra)"),
+    duration: str = typer.Option("", "--duration", help="Duration preset (micro|standard|extended)"),
+    revision_gate: bool = typer.Option(False, "--revision-gate", help="Run preview visual inspection and targeted revision before final render"),
 ) -> None:
     """Run the full autonomous episode generation pipeline once."""
     from voxelriot.core.orchestrator import ProductionOrchestrator
 
     cfg, db, repo = _bootstrap()
     orch = ProductionOrchestrator(cfg, repo)
-    result = orch.run_full_episode(theme_hint=theme or None, preview=preview, offline=offline_demo)
+    result = orch.run_full_episode(
+        theme_hint=theme or None,
+        preview=preview,
+        offline=offline_demo,
+        preset_override=preset or None,
+        duration_preset=duration or None,
+        preview_revision_gate=revision_gate,
+    )
     db.dispose()
     console.print_json(json.dumps(result, default=str))
 
@@ -365,6 +375,46 @@ def dashboard(
         uvicorn.run(api_app, host=cfg.api.host, port=port, log_level="info")
     finally:
         db.dispose()
+
+
+@app.command()
+def benchmark(
+    presets: str = typer.Option("preview,balanced,high", "--presets", help="Comma-separated presets to benchmark"),
+) -> None:
+    """Benchmark AI, TTS, Godot rendering FPS, RAM, disk, and FFmpeg encode latency."""
+    from voxelriot.utils.benchmark import run_benchmark
+
+    cfg, db, repo = _bootstrap()
+    preset_list = [p.strip() for p in presets.split(",") if p.strip()]
+    results = run_benchmark(cfg, repo, presets=preset_list)
+    db.dispose()
+    console.print_json(json.dumps(results, indent=2, default=str))
+
+
+@app.command(name="ai-status")
+def ai_status() -> None:
+    """Display configured AI providers, zero-cost policy status, and fallback health."""
+    from voxelriot.ai.router import build_ai_router
+
+    cfg, db, repo = _bootstrap()
+    router = build_ai_router(cfg, repo=repo)
+    health = [h.model_dump(mode="json") for h in router.provider_health_list(refresh_models=False)]
+    usage = router.usage_tracker.summary()
+    db.dispose()
+    console.print_json(
+        json.dumps(
+            {
+                "mode": cfg.ai.mode,
+                "zero_cost_mode": cfg.ai.zero_cost_mode,
+                "allow_paid_models": cfg.ai.allow_paid_models,
+                "fallback_order": cfg.ai.fallback_order,
+                "providers": health,
+                "usage": usage,
+            },
+            indent=2,
+            default=str,
+        )
+    )
 
 
 @app.command()

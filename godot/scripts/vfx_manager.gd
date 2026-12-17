@@ -1,26 +1,40 @@
 class_name VfxManager
 extends Node3D
 
-## Manages lighting tracks, screen fades/transitions, and cartoon 3D VFX cues.
+const MeshUtils = preload("res://scripts/mesh_utils.gd")
+
+## VoxelRiot 2.0 Lighting, Rim/Fill Grading, Transitions & Stylized 3D VFX Controller.
 
 var world_env: WorldEnvironment
 var key_light: DirectionalLight3D
 var fill_light: DirectionalLight3D
+var rim_light: DirectionalLight3D
 var fade_overlay: ColorRect
 var active_vfx_nodes: Dictionary = {}
+var base_rim_energy: float = 0.85
 
 
-func setup(env_node: WorldEnvironment, key: DirectionalLight3D, fill: DirectionalLight3D, fade_rect: ColorRect) -> void:
+func setup(
+	env_node: WorldEnvironment,
+	key: DirectionalLight3D,
+	fill: DirectionalLight3D,
+	rim: DirectionalLight3D,
+	fade_rect: ColorRect,
+	rim_energy: float = 0.85
+) -> void:
 	world_env = env_node
 	key_light = key
 	fill_light = fill
+	rim_light = rim
 	fade_overlay = fade_rect
+	base_rim_energy = rim_energy
 
 
 func update_lighting(t: float, lighting_tracks: Array, base_ambient: Color, base_ambient_e: float, base_key_e: float) -> void:
 	var preset := "normal"
 	var amb_e := base_ambient_e
 	var key_e := base_key_e
+	var rim_e := base_rim_energy
 	var tint := base_ambient
 
 	for track in lighting_tracks:
@@ -34,15 +48,40 @@ func update_lighting(t: float, lighting_tracks: Array, base_ambient: Color, base
 			break
 
 	match preset:
-		"dramatic_dim":
-			amb_e *= 0.45
-			key_e *= 0.75
+		"bright_comedy", "daylight":
+			amb_e *= 1.12
+			key_e *= 1.18
+			tint = Color.html("#FFFBEB")
+		"cozy_indoor":
+			tint = Color.html("#FDE68A")
+			amb_e *= 1.05
+		"nighttime":
+			amb_e *= 0.48
+			key_e *= 0.65
+			rim_e *= 1.25
+			tint = Color.html("#93C5FD")
+		"horror_comedy":
+			amb_e *= 0.55
+			key_e *= 0.62
+			rim_e *= 1.45
+			tint = Color.html("#A5B4FC")
+		"dramatic_dim", "dramatic_confrontation":
+			amb_e *= 0.46
+			key_e *= 0.78
+			rim_e *= 1.35
+		"emotional", "dream_sequence":
+			tint = Color.html("#E9D5FF") if preset == "dream_sequence" else Color.html("#BAE6FD")
+			rim_e *= 1.2
+		"sci_fi":
+			tint = Color.html("#67E8F9")
+			rim_e *= 1.3
 		"alarm_red":
 			var pulse := 0.5 + 0.5 * sin(t * 9.0)
 			tint = Color.html("#EF4444").lerp(Color.WHITE, 0.35 * (1.0 - pulse))
 		"glitch_neon":
 			tint = Color.html("#22D3EE") if int(t * 10.0) % 2 == 0 else Color.html("#A855F7")
-			amb_e *= 1.15
+			amb_e *= 1.12
+			rim_e *= 1.5
 		"warm_sunset":
 			tint = Color.html("#FDBA74")
 
@@ -51,7 +90,10 @@ func update_lighting(t: float, lighting_tracks: Array, base_ambient: Color, base
 		world_env.environment.ambient_light_energy = amb_e
 	if key_light:
 		key_light.light_energy = key_e
-		key_light.light_color = tint.lerp(Color.WHITE, 0.4)
+		key_light.light_color = tint.lerp(Color.WHITE, 0.42)
+	if rim_light:
+		rim_light.light_energy = rim_e
+		rim_light.light_color = tint.lerp(Color.html("#E0F2FE"), 0.55)
 
 
 func update_transitions(t: float, total_duration: float, transitions: Array) -> void:
@@ -71,7 +113,7 @@ func update_transitions(t: float, total_duration: float, transitions: Array) -> 
 			fade_overlay.color = Color(0.1, 0.9, 1.0, 0.28)
 			return
 
-	fade_overlay.color = Color(0.04, 0.04, 0.07, clampf(alpha, 0.0, 1.0))
+	fade_overlay.color = Color(0.03, 0.03, 0.06, clampf(alpha, 0.0, 1.0))
 
 
 func update_vfx(t: float, vfx_tracks: Array, characters: Dictionary) -> void:
@@ -87,7 +129,7 @@ func update_vfx(t: float, vfx_tracks: Array, characters: Dictionary) -> void:
 		needed_keys[key] = true
 		var target_id := str(cue.get("target_character", ""))
 		var target_char: Node3D = characters.get(target_id, null)
-		var vfx_height := 1.15 if vtype in ["impact_stars", "dust_puff"] else 2.28
+		var vfx_height := 1.15 if vtype in ["impact_stars", "dust_puff", "spooky_mist"] else 2.28
 		var base_pos := target_char.position + Vector3(0.0, vfx_height, 0.0) if target_char else Vector3(0.0, 2.0, 0.0)
 
 		if not active_vfx_nodes.has(key):
@@ -109,7 +151,7 @@ func _spawn_vfx_mesh(vtype: String) -> Node3D:
 	add_child(holder)
 	var mat := StandardMaterial3D.new()
 	mat.emission_enabled = true
-	mat.emission_energy_multiplier = 1.6
+	mat.emission_energy_multiplier = 0.90
 
 	match vtype:
 		"exclamation_pop":
@@ -127,12 +169,17 @@ func _spawn_vfx_mesh(vtype: String) -> Node3D:
 			mat.albedo_color = Color.html("#38BDF8")
 			mat.emission = Color.html("#38BDF8")
 			_add_part(holder, Vector3(0.12, 0.22, 0.12), Vector3(0.32, -0.25, 0.0), mat)
-		"impact_stars", "dust_puff":
-			mat.albedo_color = Color.html("#FBBF24") if vtype == "impact_stars" else Color.html("#E2E8F0")
+		"impact_stars", "dust_puff", "sparkle_pop":
+			mat.albedo_color = Color.html("#FBBF24") if vtype != "dust_puff" else Color.html("#E2E8F0")
 			mat.emission = mat.albedo_color
 			for idx in range(4):
 				var a := float(idx) * PI * 0.5
-				_add_part(holder, Vector3(0.14, 0.14, 0.14), Vector3(cos(a) * 0.38, -0.6, sin(a) * 0.38), mat)
+				_add_part(holder, Vector3(0.14, 0.14, 0.14), Vector3(cos(a) * 0.38, -0.55 if vtype != "sparkle_pop" else 0.15, sin(a) * 0.38), mat)
+		"spooky_mist":
+			mat.albedo_color = Color.html("#A855F7")
+			mat.emission = Color.html("#A855F7")
+			for idx in range(3):
+				_add_part(holder, Vector3(0.22, 0.12, 0.22), Vector3(float(idx - 1) * 0.34, -0.7, 0.0), mat)
 		_:
 			mat.albedo_color = Color.html("#22D3EE")
 			mat.emission = Color.html("#22D3EE")
@@ -143,9 +190,7 @@ func _spawn_vfx_mesh(vtype: String) -> Node3D:
 
 func _add_part(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material) -> void:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = sz
-	mi.mesh = bm
+	mi.mesh = MeshUtils.get_beveled_box(sz, 0.015)
 	mi.position = pos
 	mi.material_override = mat
 	parent.add_child(mi)

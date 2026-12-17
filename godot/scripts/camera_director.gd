@@ -1,11 +1,14 @@
 class_name CameraDirector
 extends Node3D
 
-## Director-controlled cinematic 9:16 portrait camera with easing,
-## comedic reaction framing, shake, dutch tilt, and wall/prop clipping prevention.
+## VoxelRiot 2.0 Director-Controlled Cinematic 9:16 Camera:
+## - 22 shot types (establishing, two_shot, OTS, push_in, pull_out, orbit, crash_zoom, whip_pan, etc.)
+## - Rule-of-thirds offsets, proper headroom/lead-room, selective practical DOF on close-ups
+## - Cast sightline & obstacle clipping avoidance.
 
 var camera: Camera3D
 var env_builder: Node3D
+var cam_attrs: CameraAttributesPractical
 
 var current_pos: Vector3 = Vector3(0.0, 2.0, 5.2)
 var current_look: Vector3 = Vector3(0.0, 1.25, -0.5)
@@ -19,8 +22,15 @@ func setup(cam: Camera3D, builder: Node3D) -> void:
 	env_builder = builder
 	camera.current = true
 	camera.near = 0.1
-	camera.far = 60.0
+	camera.far = 70.0
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+
+	cam_attrs = CameraAttributesPractical.new()
+	cam_attrs.dof_blur_far_enabled = false
+	cam_attrs.dof_blur_far_distance = 5.5
+	cam_attrs.dof_blur_far_transition = 2.5
+	cam_attrs.dof_blur_amount = 0.08
+	camera.attributes = cam_attrs
 
 
 func update_camera(
@@ -36,9 +46,13 @@ func update_camera(
 	var shake := float(shot.get("shake_intensity", 0.0))
 	var dutch_deg := float(shot.get("dutch_deg", 0.0))
 	var zoom_factor := maxf(0.5, float(shot.get("zoom_factor", 1.0)))
+	var dof_enabled := bool(shot.get("dof_enabled", false))
+	var easing := str(shot.get("easing", "smooth"))
+	var comp_off: Array = shot.get("composition_offset", [0.0, 0.0])
 	var start_sec := float(shot.get("start_sec", 0.0))
 	var end_sec := maxf(start_sec + 0.1, float(shot.get("end_sec", start_sec + 2.0)))
 	var shot_progress := clampf((t - start_sec) / (end_sec - start_sec), 0.0, 1.0)
+	var ease_prog := smoothstep(0.0, 1.0, shot_progress)
 
 	var target_char: Node3D = characters.get(target_id, null)
 	if target_char == null and not characters.is_empty():
@@ -47,7 +61,7 @@ func update_camera(
 
 	var desired_pos := Vector3(0.0, 2.1, 5.1)
 	var desired_look := Vector3(0.0, 1.25, -0.8)
-	var desired_fov := 54.0
+	var desired_fov := float(shot.get("fov_deg", 52.0))
 
 	if target_char != null:
 		var cpos := target_char.position
@@ -57,81 +71,115 @@ func update_camera(
 		var chest_pos := cpos + Vector3(0.0, 1.32, 0.0)
 
 		match shot_type:
-			"wide_shot":
+			"establishing_shot":
 				var avg := Vector3.ZERO
 				for ch in characters.values():
 					avg += ch.position
 				avg /= maxf(1.0, float(characters.size()))
-				desired_look = avg + Vector3(0.0, 1.15, 0.0)
-				desired_pos = avg + Vector3(0.0, 2.05, 5.4)
-				desired_fov = 64.0
+				desired_look = avg + Vector3(0.0, 1.25, -0.3)
+				desired_pos = avg + Vector3(lerpf(-0.55, 0.35, ease_prog), 2.35, lerpf(6.1, 5.3, ease_prog))
+				desired_fov = 60.0
+			"wide_shot":
+				var avg2 := Vector3.ZERO
+				for ch in characters.values():
+					avg2 += ch.position
+				avg2 /= maxf(1.0, float(characters.size()))
+				desired_look = avg2 + Vector3(0.0, 1.18, 0.0)
+				desired_pos = avg2 + Vector3(0.0, 2.05, 5.45)
+				desired_fov = 62.0
+			"two_shot":
+				var sec: Node3D = characters.get(secondary_id, null)
+				if sec != null and sec != target_char:
+					var mid := (target_char.position + sec.position) * 0.5
+					var span := target_char.position.distance_to(sec.position)
+					desired_look = mid + Vector3(0.0, 1.38, 0.0)
+					desired_pos = mid + Vector3(0.35, 1.68, maxf(3.3, span * 1.65))
+					desired_fov = 54.0
+				else:
+					desired_look = chest_pos + Vector3(0.0, 0.14, 0.0)
+					desired_pos = cpos + fwd * 2.6 + right * 0.55 + Vector3(0.0, 1.56, 0.0)
+					desired_fov = 55.0
 			"medium_shot":
 				desired_look = chest_pos + Vector3(0.0, 0.14, 0.0)
-				desired_pos = cpos + fwd * 2.45 + right * 0.65 + Vector3(0.0, 1.55, 0.0)
-				desired_fov = 58.0
-			"close_up", "reaction_shot":
-				desired_look = head_pos + Vector3(0.0, -0.06, 0.0)
-				desired_pos = cpos + fwd * 2.05 + right * 0.25 + Vector3(0.0, 1.66, 0.0)
-				desired_fov = 52.0
+				desired_pos = cpos + fwd * 2.45 + right * 0.60 + Vector3(0.0, 1.56, 0.0)
+				desired_fov = 54.0
+			"close_up", "reaction_shot", "focus_pull":
+				desired_look = head_pos + Vector3(0.0, -0.05, 0.0)
+				desired_pos = cpos + fwd * 2.02 + right * 0.24 + Vector3(0.0, 1.68, 0.0)
+				desired_fov = 48.0
 			"extreme_close_up":
 				desired_look = head_pos
-				desired_pos = cpos + fwd * 1.45 + Vector3(0.0, 1.72, 0.0)
-				desired_fov = 46.0
+				desired_pos = cpos + fwd * 1.42 + Vector3(0.0, 1.72, 0.0)
+				desired_fov = 44.0
 			"over_the_shoulder":
 				var sec_char: Node3D = characters.get(secondary_id, null)
 				if sec_char != null and sec_char != target_char:
 					var dir := (target_char.position - sec_char.position).normalized()
 					var side := dir.cross(Vector3.UP).normalized()
-					desired_pos = sec_char.position - dir * 1.05 + side * 0.65 + Vector3(0.0, 1.75, 0.0)
+					desired_pos = sec_char.position - dir * 1.05 + side * 0.62 + Vector3(0.0, 1.74, 0.0)
 					desired_look = head_pos
 				else:
-					desired_pos = cpos + fwd * 2.4 + right * 0.8 + Vector3(0.0, 1.6, 0.0)
+					desired_pos = cpos + fwd * 2.35 + right * 0.78 + Vector3(0.0, 1.62, 0.0)
 					desired_look = head_pos
-				desired_fov = 54.0
+				desired_fov = 50.0
 			"character_tracking":
 				desired_look = chest_pos
 				desired_pos = cpos + Vector3(0.95, 1.78, 3.0)
-				desired_fov = 58.0
-			"dolly":
+				desired_fov = 55.0
+			"dolly", "push_in":
 				desired_look = head_pos
-				desired_pos = cpos + fwd * lerpf(3.3, 2.0, shot_progress) + Vector3(0.30, 1.60, 0.0)
-				desired_fov = 56.0
-			"pan":
-				desired_look = chest_pos + right * lerpf(-0.9, 0.9, shot_progress)
-				desired_pos = cpos + fwd * 2.9 + Vector3(0.0, 1.6, 0.0)
-				desired_fov = 58.0
+				desired_pos = cpos + fwd * lerpf(3.2, 1.85, ease_prog) + Vector3(0.26, 1.62, 0.0)
+				desired_fov = lerpf(54.0, 44.0, ease_prog)
+			"pull_out":
+				desired_look = chest_pos
+				desired_pos = cpos + fwd * lerpf(1.9, 3.4, ease_prog) + Vector3(0.2, 1.66, 0.0)
+				desired_fov = lerpf(46.0, 58.0, ease_prog)
+			"orbit_shot":
+				var ang := lerpf(-0.48, 0.48, ease_prog)
+				desired_look = chest_pos + Vector3(0.0, 0.15, 0.0)
+				desired_pos = cpos + Vector3(sin(ang) * 2.65, 1.65, cos(ang) * 2.65)
+				desired_fov = 52.0
+			"pan", "whip_pan":
+				desired_look = chest_pos + right * lerpf(-0.85, 0.85, ease_prog)
+				desired_pos = cpos + fwd * 2.85 + Vector3(0.0, 1.60, 0.0)
+				desired_fov = 55.0
 			"tilt":
-				desired_look = cpos + Vector3(0.0, lerpf(0.6, 1.75, shot_progress), 0.0)
+				desired_look = cpos + Vector3(0.0, lerpf(0.6, 1.75, ease_prog), 0.0)
 				desired_pos = cpos + fwd * 2.5 + Vector3(0.0, 1.25, 0.0)
-				desired_fov = 56.0
+				desired_fov = 55.0
 			"dramatic_zoom":
 				desired_look = head_pos
-				desired_pos = cpos + fwd * 2.15 + Vector3(0.20, 1.64, 0.0)
-				desired_fov = lerpf(60.0, 40.0, shot_progress)
-			"snap_zoom":
+				desired_pos = cpos + fwd * 2.10 + Vector3(0.18, 1.64, 0.0)
+				desired_fov = lerpf(58.0, 38.0, ease_prog)
+			"snap_zoom", "crash_zoom":
+				var fast_p := clampf(shot_progress * 4.0, 0.0, 1.0)
 				desired_look = head_pos
-				desired_pos = cpos + fwd * 1.78 + Vector3(0.0, 1.66, 0.0)
-				desired_fov = 46.0
+				desired_pos = cpos + fwd * lerpf(2.55, 1.68, fast_p) + Vector3(0.0, 1.68, 0.0)
+				desired_fov = lerpf(56.0, 42.0, fast_p)
 			"camera_shake":
 				desired_look = Vector3(cpos.x, maxf(0.85, cpos.y + 0.55), cpos.z)
-				desired_pos = Vector3(cpos.x + 0.5, 1.68, cpos.z + 3.15)
-				desired_fov = 62.0
-				shake = maxf(shake, 0.08)
+				desired_pos = Vector3(cpos.x + 0.48, 1.68, cpos.z + 3.15)
+				desired_fov = 58.0
+				shake = maxf(shake, 0.055)
 			"dutch_angle":
 				desired_look = head_pos
-				desired_pos = cpos + fwd * 2.25 + right * 0.30 + Vector3(0.0, 1.62, 0.0)
-				desired_fov = 54.0
+				desired_pos = cpos + fwd * 2.22 + right * 0.28 + Vector3(0.0, 1.64, 0.0)
+				desired_fov = 52.0
 				if absf(dutch_deg) < 0.1:
-					dutch_deg = 14.0
+					dutch_deg = 12.0
+
+		# Apply subtle rule-of-thirds / headroom offset cleanly
+		if comp_off.size() >= 2 and shot_type in ["medium_shot", "close_up", "two_shot"]:
+			desired_look += right * float(comp_off[0]) * 0.25 + Vector3(0.0, float(comp_off[1]) * 0.45, 0.0)
 
 		# Ensure no non-target character blocks the camera sightline
 		for other_id in characters.keys():
-			if other_id == target_id:
+			if other_id == target_id or other_id == secondary_id:
 				continue
 			var other: Node3D = characters[other_id]
 			if desired_pos.distance_to(other.position + Vector3(0.0, 1.2, 0.0)) < 1.15:
-				desired_pos += right * 0.95
-				desired_pos.y = maxf(desired_pos.y, 1.78)
+				desired_pos += right * 0.90
+				desired_pos.y = maxf(desired_pos.y, 1.82)
 
 	desired_fov = clampf(desired_fov / zoom_factor, 24.0, 68.0)
 
@@ -149,21 +197,27 @@ func update_camera(
 				desired_pos = desired_pos.lerp(desired_look, 0.45)
 
 	var shot_key := str(shot.get("start_sec", 0.0)) + "_" + shot_type + "_" + target_id
-	var instant_cut := transition in ["cut", "glitch_cut"] or shot_type in ["snap_zoom", "reaction_shot"]
+	var instant_cut := transition in ["cut", "glitch_cut"] or easing == "snap" or shot_type in ["snap_zoom", "crash_zoom", "reaction_shot"]
 	if shot_key != current_shot_key and instant_cut:
 		current_pos = desired_pos
 		current_look = desired_look
 		current_fov = desired_fov
 		current_dutch_deg = dutch_deg
 	else:
-		var smooth := 0.22 if transition == "whip_pan" else 0.14
+		var smooth := 0.28 if transition == "whip_pan" else 0.14
 		current_pos = current_pos.lerp(desired_pos, smooth)
 		current_look = current_look.lerp(desired_look, smooth)
 		current_fov = lerpf(current_fov, desired_fov, smooth)
 		current_dutch_deg = lerpf(current_dutch_deg, dutch_deg, smooth)
 	current_shot_key = shot_key
 
-	# Apply deterministic comedic shake offset
+	# Selective Depth-of-Field blur on close-up shots
+	if cam_attrs != null:
+		cam_attrs.dof_blur_far_enabled = dof_enabled
+		if dof_enabled:
+			var dist := maxf(1.2, current_pos.distance_to(current_look))
+			cam_attrs.dof_blur_far_distance = dist + 1.6
+
 	var shake_offset := Vector3.ZERO
 	if shake > 0.001:
 		shake_offset = Vector3(

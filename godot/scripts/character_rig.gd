@@ -505,11 +505,11 @@ func _build_face_rig(parent: Node3D, accessories: Array) -> void:
 
 	if accessories.has("round_glasses") or accessories.has("sunglasses") or accessories.has("lab_goggles"):
 		var frame_mat := _make_mat("#0F172A" if not accessories.has("lab_goggles") else "#38BDF8", 0.22, 0.35)
-		_add_beveled(face_rig, Vector3(0.17, 0.022, 0.03), Vector3(-0.12, 0.12, -0.015), frame_mat, Vector3.ZERO, 0.006, "eyewear")
-		_add_beveled(face_rig, Vector3(0.17, 0.022, 0.03), Vector3(-0.12, -0.01, -0.015), frame_mat, Vector3.ZERO, 0.006, "eyewear")
-		_add_beveled(face_rig, Vector3(0.17, 0.022, 0.03), Vector3(0.12, 0.12, -0.015), frame_mat, Vector3.ZERO, 0.006, "eyewear")
-		_add_beveled(face_rig, Vector3(0.17, 0.022, 0.03), Vector3(0.12, -0.01, -0.015), frame_mat, Vector3.ZERO, 0.006, "eyewear")
-		_add_beveled(face_rig, Vector3(0.08, 0.022, 0.03), Vector3(0.0, 0.06, -0.015), frame_mat, Vector3.ZERO, 0.006, "eyewear")
+		_add_beveled(face_rig, Vector3(0.16, 0.015, 0.025), Vector3(-0.115, 0.11, -0.015), frame_mat, Vector3.ZERO, 0.005, "eyewear")
+		_add_beveled(face_rig, Vector3(0.16, 0.015, 0.025), Vector3(-0.115, -0.015, -0.015), frame_mat, Vector3.ZERO, 0.005, "eyewear")
+		_add_beveled(face_rig, Vector3(0.16, 0.015, 0.025), Vector3(0.115, 0.11, -0.015), frame_mat, Vector3.ZERO, 0.005, "eyewear")
+		_add_beveled(face_rig, Vector3(0.16, 0.015, 0.025), Vector3(0.115, -0.015, -0.015), frame_mat, Vector3.ZERO, 0.005, "eyewear")
+		_add_beveled(face_rig, Vector3(0.07, 0.015, 0.025), Vector3(0.0, 0.055, -0.015), frame_mat, Vector3.ZERO, 0.005, "eyewear")
 	if accessories.has("mustache"):
 		var m_mat := _make_mat(str(appearance.get("hair_color", "#4A2E1B")), 0.65)
 		_add_beveled(face_rig, Vector3(0.24, 0.048, 0.032), Vector3(0.0, -0.055, -0.015), m_mat, Vector3.ZERO, 0.014, "eyewear")

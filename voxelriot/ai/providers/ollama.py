@@ -110,9 +110,10 @@ class OllamaProvider(AIProvider):
             "model": request.model,
             "messages": msgs,
             "stream": stream,
+            "keep_alive": "15m",
             "options": {
                 "temperature": request.temperature,
-                "num_predict": request.max_tokens,
+                "num_predict": min(request.max_tokens, 1600),
             },
         }
         if request.response_schema:

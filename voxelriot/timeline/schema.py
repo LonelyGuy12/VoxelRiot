@@ -665,6 +665,7 @@ class ShotSpec(BaseModel):
                 "saturation": 1.12,
                 "contrast": 1.05,
                 "bloom_intensity": 0.05,
+                "skip_edge_fades": self.transition == "cut",
             },
             "render_settings": {"msaa": 2, "ssao_enabled": True, "glow_enabled": True},
             "random_seed": self.env_seed,

@@ -49,11 +49,19 @@ import {
   RenderStudioPanel,
   VoicePreviewButton,
 } from './components/RenderAndQualityStudio'
+import {
+  AssetStudioPanel,
+  ReferenceStudioPanel,
+  StoryboardStudioPanel,
+} from './components/V3Studios'
 
 type TabId =
   | 'overview'
   | 'pipeline'
   | 'episodes'
+  | 'reference'
+  | 'assets'
+  | 'storyboard'
   | 'characters'
   | 'environments'
   | 'ai'
@@ -260,6 +268,9 @@ export default function App() {
     { id: 'overview', label: 'Overview', icon: <Activity className="w-4 h-4" /> },
     { id: 'pipeline', label: 'Production Monitor', icon: <Layers className="w-4 h-4" /> },
     { id: 'episodes', label: 'Episode Library', icon: <Film className="w-4 h-4" /> },
+    { id: 'reference', label: 'Reference Studio', icon: <Sparkles className="w-4 h-4" /> },
+    { id: 'assets', label: 'Asset Studio', icon: <Box className="w-4 h-4" /> },
+    { id: 'storyboard', label: 'Storyboard Studio', icon: <Clapperboard className="w-4 h-4" /> },
     { id: 'ai', label: 'AI Control Center', icon: <Cpu className="w-4 h-4" /> },
     { id: 'render', label: 'Render Studio', icon: <Clapperboard className="w-4 h-4" /> },
     { id: 'quality', label: 'Quality Center', icon: <Award className="w-4 h-4" /> },
@@ -995,6 +1006,9 @@ export default function App() {
             </div>
           </div>
         )}
+        {tab === 'reference' && <ReferenceStudioPanel />}
+        {tab === 'assets' && <AssetStudioPanel />}
+        {tab === 'storyboard' && <StoryboardStudioPanel onToast={showToast} />}
       </main>
     </div>
   )

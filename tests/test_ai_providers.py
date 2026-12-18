@@ -9,7 +9,7 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from voxelriot.ai.providers.base import AIMessage, AIRequest, RateLimitError, ZeroCostViolationError
+from voxelriot.ai.providers.base import AIMessage, AIRequest, ZeroCostViolationError
 from voxelriot.ai.providers.groq import GroqProvider
 from voxelriot.ai.providers.ollama import OllamaProvider
 from voxelriot.ai.providers.openrouter import OPENROUTER_FREE_ROUTER_ID, OpenRouterProvider

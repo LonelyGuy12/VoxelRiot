@@ -16,8 +16,32 @@ from voxelriot.ai.router import AIRouter
 from voxelriot.core.config import AppConfig
 from voxelriot.database.repository import Repository
 from voxelriot.quality.checker import QualityCheckReport
-from voxelriot.timeline.schema import CompiledManifest
+from voxelriot.timeline.schema import CompiledManifest, EpisodeManifestV3, ShotSpec
 from voxelriot.utils.logging import get_logger
+
+
+class ShotInspectionItem(BaseModel):
+    shot_id: str
+    passed: bool
+    luma_mean: float
+    luma_std: float
+    dark_ratio: float
+    whiteout_ratio: float
+    frame_path: str = ""
+    issues: list[str] = Field(default_factory=list)
+    recommended_fix: str = ""
+
+
+class V3EpisodeInspectionReport(BaseModel):
+    episode_id: str
+    shots_inspected: int
+    shots_passed: int
+    flagged_shots: list[str] = Field(default_factory=list)
+    mean_luma: float
+    mean_contrast_std: float
+    rubric_score: float
+    verdict: str
+    shot_results: list[ShotInspectionItem] = Field(default_factory=list)
 
 
 class VisualInspectionResult(BaseModel):
@@ -328,3 +352,161 @@ class VisualInspector:
             )
 
         return result
+
+    def inspect_v3_shots(
+        self,
+        manifest: EpisodeManifestV3,
+        shot_cache_dir: Path,
+        out_dir: Path,
+    ) -> V3EpisodeInspectionReport:
+        """Reference-aware shot-by-shot deterministic QA supervisor for V3 episodes."""
+        out_dir.mkdir(parents=True, exist_ok=True)
+        items: list[ShotInspectionItem] = []
+        flagged: list[str] = []
+
+        for sh in manifest.shots:
+            mp4 = shot_cache_dir / f"{sh.shot_id}_{sh.shot_hash}.mp4"
+            if not mp4.exists():
+                flagged.append(sh.shot_id)
+                items.append(
+                    ShotInspectionItem(
+                        shot_id=sh.shot_id,
+                        passed=False,
+                        luma_mean=0.0,
+                        luma_std=0.0,
+                        dark_ratio=1.0,
+                        whiteout_ratio=0.0,
+                        issues=["Missing cached shot video segment"],
+                        recommended_fix="render_shot",
+                    )
+                )
+                continue
+
+            fp = out_dir / f"{sh.shot_id}_mid.png"
+            mid_t = min(max(0.2, sh.duration_sec * 0.48), max(0.2, sh.duration_sec - 0.15))
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-ss",
+                    f"{mid_t:.2f}",
+                    "-i",
+                    str(mp4),
+                    "-frames:v",
+                    "1",
+                    str(fp),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=20,
+                check=False,
+            )
+            if not fp.exists() or fp.stat().st_size < 1000:
+                flagged.append(sh.shot_id)
+                items.append(
+                    ShotInspectionItem(
+                        shot_id=sh.shot_id,
+                        passed=False,
+                        luma_mean=0.0,
+                        luma_std=0.0,
+                        dark_ratio=1.0,
+                        whiteout_ratio=0.0,
+                        issues=["Failed frame extraction"],
+                        recommended_fix="render_shot",
+                    )
+                )
+                continue
+
+            with Image.open(fp) as im:
+                rgb = np.asarray(im.convert("RGB").resize((240, 320)), dtype=np.float32)
+            luma = 0.2126 * rgb[:, :, 0] + 0.7152 * rgb[:, :, 1] + 0.0722 * rgb[:, :, 2]
+            l_mean = float(np.mean(luma))
+            l_std = float(np.std(luma))
+            dark_r = float(np.mean(luma < 18.0))
+            white_r = float(np.mean(luma > 246.0))
+
+            # Also check end-of-shot boundary frame to ensure no accidental inter-shot fade-to-black
+            fp_end = out_dir / f"{sh.shot_id}_end.png"
+            end_t = max(0.2, sh.duration_sec - 0.12)
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", f"{end_t:.2f}", "-i", str(mp4), "-frames:v", "1", str(fp_end)],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
+            )
+            end_dark = False
+            if fp_end.exists() and fp_end.stat().st_size > 500:
+                with Image.open(fp_end) as im_e:
+                    rgb_e = np.asarray(im_e.convert("RGB").resize((120, 160)), dtype=np.float32)
+                luma_e = 0.2126 * rgb_e[:, :, 0] + 0.7152 * rgb_e[:, :, 1] + 0.0722 * rgb_e[:, :, 2]
+                if float(np.mean(luma_e)) < 22.0 and sh.transition == "cut":
+                    end_dark = True
+                if float(np.std(luma_e)) < 16.0:
+                    end_dark = True
+
+            issues: list[str] = []
+            fix = ""
+            is_dark_ok = sh.lighting in ("blackout", "horror_comedy")
+            if not is_dark_ok and (l_mean < 45.0 or dark_r > 0.68):
+                issues.append(f"Underexposed shot (luma={l_mean:.1f}, dark={dark_r:.2f})")
+                fix = "brighten_lighting"
+            if end_dark:
+                issues.append("Unexpected dark fade at cut shot boundary")
+                fix = fix or "brighten_lighting"
+            if white_r > 0.55:
+                issues.append(f"Overexposed blowout ({white_r:.2f})")
+                fix = "pull_camera_wide"
+            if l_std < 18.0:
+                issues.append(f"Flat contrast (std={l_std:.1f})")
+                fix = fix or "pull_camera_wide"
+
+            ok = len(issues) == 0
+            if not ok:
+                flagged.append(sh.shot_id)
+
+            items.append(
+                ShotInspectionItem(
+                    shot_id=sh.shot_id,
+                    passed=ok,
+                    luma_mean=round(l_mean, 2),
+                    luma_std=round(l_std, 2),
+                    dark_ratio=round(dark_r, 3),
+                    whiteout_ratio=round(white_r, 3),
+                    frame_path=str(fp),
+                    issues=issues,
+                    recommended_fix=fix,
+                )
+            )
+
+        passed_cnt = sum(1 for it in items if it.passed)
+        total = max(1, len(items))
+        mean_l = round(float(np.mean([it.luma_mean for it in items])) if items else 0.0, 2)
+        mean_s = round(float(np.mean([it.luma_std for it in items])) if items else 0.0, 2)
+        pass_ratio = passed_cnt / float(total)
+        # Heuristic 100-pt reference rubric calibrated against docs/REFERENCE_ANALYSIS.md
+        rubric = round(min(98.0, 62.0 + pass_ratio * 28.0 + (8.0 if mean_s >= 38.0 else 4.0)), 1)
+        verdict = "approve" if pass_ratio >= 0.88 and rubric >= 85.0 else ("revise" if pass_ratio >= 0.6 else "reject")
+        return V3EpisodeInspectionReport(
+            episode_id=manifest.episode_id,
+            shots_inspected=len(items),
+            shots_passed=passed_cnt,
+            flagged_shots=flagged,
+            mean_luma=mean_l,
+            mean_contrast_std=mean_s,
+            rubric_score=rubric,
+            verdict=verdict,
+            shot_results=items,
+        )
+
+    @staticmethod
+    def apply_targeted_shot_repair(shot: ShotSpec, fix_action: str) -> ShotSpec:
+        """Apply surgical parameter repair on a single flagged shot cleanly."""
+        repaired = shot.model_copy(deep=True)
+        if fix_action == "brighten_lighting":
+            repaired.lighting = "bright_comedy"
+            repaired.time_of_day = "daytime"
+        elif fix_action == "pull_camera_wide":
+            repaired.camera.shot_type = "medium_wide"
+            repaired.camera.zoom_factor = 0.92
+        return repaired

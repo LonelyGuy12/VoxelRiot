@@ -1,64 +1,53 @@
-# VoxelRiot
+# VoxelRiot — Autonomous AI Machinima & Animation Studio
 
 > **Artificial intelligence. Artificial worlds. Real chaos.**  
-> Default Channel: **Blockheads.exe** — *Zero braincells. Unlimited chaos.*
+> **Default Channel:** `Blockheads.exe` — *Zero braincells. Unlimited chaos.*
 
-VoxelRiot is a 100% local-first, zero-additional-budget autonomous 3D animation studio that researches trends, writes comedy scripts, directs timelines, synthesizes voices, animates original blocky characters in Godot 4, edits and captions vertical 9:16 videos with FFmpeg, validates output through automated QA, schedules continuous runs, and optionally publishes to YouTube.
+VoxelRiot is a local-first autonomous 3D animated storytelling studio built with Python 3.11, Godot 4.8 (GDScript + Metal/Forward+), FFmpeg 8, local Ollama / zero-cost multi-provider AI routing, Piper TTS, SQLite, FastAPI, and React + TypeScript. It plans multi-location blocky machinima episodes (`90–150s`), synthesizes procedural 2D clothing/face/environment assets (`₹0` budget), compiles audio-synced shot manifests (`Schema 3.0`), caches and renders individual shots via Godot Movie Maker, inspects frames with targeted single-shot repairs, burns reference-style word-level captions, and manages safe dry-run/OAuth2 YouTube publishing.
 
-## Features
+---
 
-- **Multi-Agent Local AI Pipeline (Ollama / Qwen 2.5 7B):** 8 specialized agents (`TrendResearcher`, `CreativeWriter`, `IdeaEvaluator`, `Scriptwriter`, `ScriptCritic`, `AnimationDirector`, `Publisher`, `PerformanceAnalyst`) using JSON-schema-constrained outputs, prompt-injection sanitization, and bounded retries.
-- **Godot 4 Procedural 3D Engine:** Original blocky characters (`Benny`, `Bob`, `Mia`, `Mr. Block`, `Glitch`), 15 procedural low-poly environments, `Skeleton3D` rigs, 40 procedural animations, facial expressions, frame-accurate amplitude lip-sync, physics ragdolls, and cinematic camera framing.
-- **Local Audio & FFmpeg Post-Production:** Local neural Piper TTS + macOS `say` + formant fallback with WAV caching, 14 procedural MIT-licensed cartoon SFX, sidechain audio ducking, EBU R128 normalization, word-highlighted ASS captions, and expressive thumbnail extraction.
-- **Automated QA & Resilient Operations:** 17 automated quality/safety checks (including perceptual dHash duplicate/frozen frame detection and script trigram similarity), SQLite WAL state checkpoints, crash recovery, persistent APScheduler (`Asia/Kolkata`, 2x/day default), and macOS `launchd` support.
-- **YouTube Integration & Safety Guardrails:** Official OAuth 2.0 resumable uploads, dry-run mode, private-by-default development policy, explicit owner audience/synthetic disclosures, quota safeguards, duplicate content-hash blocking, and an emergency kill switch.
-- **Web Dashboard & CLI:** Dark-first React + TypeScript + Vite + Tailwind + Recharts studio UI backed by FastAPI + WebSockets (`127.0.0.1:8420`), plus a full `voxelriot` CLI.
+## Key Documentation
+
+- **System & Architecture:** [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`UPGRADE_PLAN.md`](UPGRADE_PLAN.md) · [`docs/OPERATIONS.md`](docs/OPERATIONS.md)
+- **Reference Benchmark Analysis:** [`docs/REFERENCE_ANALYSIS.md`](docs/REFERENCE_ANALYSIS.md)
+- **Procedural Assets & Animation Catalog:** [`ASSET_LIBRARY.md`](ASSET_LIBRARY.md) · [`ANIMATION_REGISTRY.md`](ANIMATION_REGISTRY.md)
+- **Verification & Benchmarks:** [`QUALITY_REPORT.md`](QUALITY_REPORT.md) · [`BENCHMARKS.md`](BENCHMARKS.md) · [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)
+- **History & Progress:** [`PROGRESS.md`](PROGRESS.md) · [`TASKS.md`](TASKS.md) · [`PROJECT_PLAN.md`](PROJECT_PLAN.md)
+
+---
+
+## Highlights (VoxelRiot 3.0)
+
+- **Zero Additional Cost (`₹0`):** Strict `zero_cost_mode: true` and `allow_paid_models: false` across local Ollama (`qwen2.5:7b`), optional Groq, and OpenRouter (`openrouter/free` / verified `$0` models only), plus 100% offline deterministic story & Piper TTS fallbacks.
+- **Procedural Asset Factory (`283` indexed assets):** Generates 4x supersampled PNG textures (`assets/textures/`) for 31 outfits, 6 trousers, 5 sneakers, 14 environment sets, and 49 transparent 2D comic face decal sheets (eyes, brows, mouths, visemes, and face FX) indexed in [`assets/manifest.json`](assets/manifest.json).
+- **Articulated Blocky Rigs & VFX:** 11-bone R15 blocky rigs (`godot/scripts/character_rig.gd`), 14 transformations (`shadow_silhouette`, `glowing_body`, `electrified`, `ghost`, `robot`, etc.), `28` VFX (`energy_beam`, `radial_spikes`, `lightning`, `wifi_waves`, `ground_cracks`), GPU `MultiMeshInstance3D` crowds up to 320 spectators, 6 vehicles, 3 animals, and 29+ seeded environments.
+- **Shot-Level Compiling, Caching & QA:** Hierarchical `Episode -> Scene -> Shot` compiler with `StoryBible` continuity, audio-first timing, `shot_hash` `.mp4` caching in `data/shot_cache/`, unstretched `3:4` (`720×960`) and `9:16` (`1080×1920`) framing, `VisualInspector` 100-point rubric + single-shot targeted repair, and reference-style centered mid-lower ASS burst captions with yellow `#FFD447` highlight badges.
+- **Studio Dashboard:** FastAPI + React/Vite dark interface featuring Overview, Pipeline, Episodes, **Reference Studio**, **Asset Studio**, **Storyboard Studio**, Character/Environment Studios, AI Control Center, and Settings.
+
+---
 
 ## Quick Start
 
 ```bash
-# 1. Automated setup (Python 3.11 venv, Piper TTS voices, React dashboard build, DB init)
-./scripts/setup.sh
-source .venv/bin/activate
+# 1. Verify toolchain (Godot 4, FFmpeg, Python, Ollama, Piper, disk, SQLite)
+.venv/bin/voxelriot doctor
 
-# 2. Verify environment & dependencies
-voxelriot doctor
+# 2. Generate/refresh procedural 2D face decals, outfits, env textures & assets/manifest.json
+.venv/bin/voxelriot build-assets
 
-# 3. Render offline deterministic demos (no Ollama or YouTube keys required)
-voxelriot render --timeline examples/classroom_chaos.json
-voxelriot render --timeline examples/bedroom_glitch.json
+# 3. Produce a 90-150s VoxelRiot 3.0 machinima episode with shot caching & visual QA
+.venv/bin/voxelriot produce-v3 --theme "The Kid Who Accidentally Became a Human Wi-Fi Router" --preset reference --offline
 
-# 4. Generate & render an original AI-directed episode using local Ollama
-voxelriot generate
+# 4. Launch FastAPI backend & React dashboard on http://127.0.0.1:8420
+.venv/bin/voxelriot dashboard
 
-# 5. Dry-run publishing & launch web dashboard
-voxelriot publish demo_classroom_chaos
-voxelriot dashboard
+# 5. Inspect CLI options, AI providers, or run tests
+.venv/bin/voxelriot --help
+.venv/bin/voxelriot ai-status
+.venv/bin/voxelriot test
 ```
-
-## CLI Commands
-
-- `voxelriot init` — Initialize directories, SQLite DB, JSON schemas, and registries
-- `voxelriot doctor` — Verify OS/CPU/RAM/disk, Godot 4, FFmpeg, Ollama, TTS, DB, and YouTube OAuth
-- `voxelriot generate` — Run full AI ideation, scripting, compilation, Godot 3D render, FFmpeg post, and QA
-- `voxelriot render --timeline <json>` — Compile and render a draft timeline or compiled manifest
-- `voxelriot preview --timeline <json>` — Fast 540×960 preview render
-- `voxelriot publish <episode_id>` — Dry-run or live YouTube upload (gated by policy & kill switch)
-- `voxelriot authenticate` — Interactive Google OAuth 2.0 authorization
-- `voxelriot analytics` — View performance correlations or sync YouTube Analytics
-- `voxelriot start` / `voxelriot stop` / `voxelriot status` — Manage autonomous scheduler
-- `voxelriot dashboard` — Launch FastAPI + React studio UI at `http://127.0.0.1:8420`
-- `voxelriot test` — Run pytest test suite
-
-## Documentation
-
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Subsystem architecture and security boundaries
-- [PROJECT_PLAN.md](PROJECT_PLAN.md) — Milestone plan and hardware baseline
-- [TASKS.md](TASKS.md) — Task checklist across Phases 1–7
-- [PROGRESS.md](PROGRESS.md) — Implementation progress log
-- [KNOWN_ISSUES.md](KNOWN_ISSUES.md) — Hardware/platform constraints
-- [docs/OPERATIONS.md](docs/OPERATIONS.md) — YouTube OAuth, `launchd`, macOS awake setup, and kill switch
 
 ## License
 
-MIT License — see [LICENSE](LICENSE). All procedural characters, environments, and sound effects are original assets.
+MIT License — see [`LICENSE`](LICENSE). All procedural characters, textures, environments, and sound effects are original assets.

@@ -127,6 +127,123 @@
       "commercial_allowed": true,
       "source": "VoxelRiot Procedural Audio Synth",
       "duration_sec": 0.38
+    },
+    {
+      "id": "sfx_creaky_door",
+      "type": "sound",
+      "file": "assets/sounds/creaky_door.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.85
+    },
+    {
+      "id": "sfx_thunder_rumble",
+      "type": "sound",
+      "file": "assets/sounds/thunder_rumble.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 1.8
+    },
+    {
+      "id": "sfx_outdoor_wind",
+      "type": "sound",
+      "file": "assets/sounds/outdoor_wind.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 3.0
+    },
+    {
+      "id": "sfx_music_comedy_bed",
+      "type": "sound",
+      "file": "assets/sounds/music_comedy_bed.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 4.0
+    },
+    {
+      "id": "sfx_music_spooky_bed",
+      "type": "sound",
+      "file": "assets/sounds/music_spooky_bed.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 4.0
+    },
+    {
+      "id": "sfx_power_up_charge",
+      "type": "sound",
+      "file": "assets/sounds/power_up_charge.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 1.1
+    },
+    {
+      "id": "sfx_electric_crack",
+      "type": "sound",
+      "file": "assets/sounds/electric_crack.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.55
+    },
+    {
+      "id": "sfx_wifi_connect_chime",
+      "type": "sound",
+      "file": "assets/sounds/wifi_connect_chime.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.65
+    },
+    {
+      "id": "sfx_crowd_gasp",
+      "type": "sound",
+      "file": "assets/sounds/crowd_gasp.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.65
+    },
+    {
+      "id": "sfx_crowd_cheer",
+      "type": "sound",
+      "file": "assets/sounds/crowd_cheer.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 1.4
+    },
+    {
+      "id": "sfx_crowd_clap",
+      "type": "sound",
+      "file": "assets/sounds/crowd_clap.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 1.4
+    },
+    {
+      "id": "sfx_transformation_whoosh",
+      "type": "sound",
+      "file": "assets/sounds/transformation_whoosh.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.55
+    },
+    {
+      "id": "sfx_sparkle_chime",
+      "type": "sound",
+      "file": "assets/sounds/sparkle_chime.wav",
+      "license": "Procedural-Original-MIT",
+      "commercial_allowed": true,
+      "source": "VoxelRiot Procedural Audio Synth",
+      "duration_sec": 0.65
     }
   ]
 }

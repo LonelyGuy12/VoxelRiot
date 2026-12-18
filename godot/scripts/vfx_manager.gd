@@ -66,10 +66,10 @@ func update_lighting(
 			tint = Color.html("#FDE68A")
 			amb_e *= 1.05
 		"nighttime":
-			amb_e *= 0.50
-			key_e *= 0.65
+			amb_e *= 0.96
+			key_e *= 0.98
 			rim_e *= 1.25
-			tint = Color.html("#93C5FD")
+			tint = Color.html("#E2E8F0")
 		"horror_comedy":
 			amb_e *= 0.55
 			key_e *= 0.62
@@ -121,16 +121,23 @@ func update_lighting(
 		rim_light.light_color = tint.lerp(Color.html("#E0F2FE"), 0.55)
 
 
-func update_transitions(t: float, total_duration: float, transitions: Array, vfx_tracks: Array = []) -> void:
+func update_transitions(
+	t: float,
+	total_duration: float,
+	transitions: Array,
+	vfx_tracks: Array = [],
+	skip_edge_fades: bool = false
+) -> void:
 	if fade_overlay == null:
 		return
 	var alpha := 0.0
 	var overlay_color := Color(0.03, 0.03, 0.06, 0.0)
 
-	if t < 0.24:
-		alpha = lerpf(1.0, 0.0, t / 0.24)
-	elif t > total_duration - 0.28:
-		alpha = lerpf(0.0, 1.0, clampf((t - (total_duration - 0.28)) / 0.28, 0.0, 1.0))
+	if not skip_edge_fades:
+		if t < 0.24:
+			alpha = lerpf(1.0, 0.0, t / 0.24)
+		elif t > total_duration - 0.28:
+			alpha = lerpf(0.0, 1.0, clampf((t - (total_duration - 0.28)) / 0.28, 0.0, 1.0))
 
 	# Smooth, photo-safe exponential transformation / screen flash
 	for cue in vfx_tracks:

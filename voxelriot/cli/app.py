@@ -417,6 +417,42 @@ def ai_status() -> None:
     )
 
 
+@app.command(name="build-assets")
+def build_assets(overwrite: bool = typer.Option(False, "--overwrite", help="Regenerate cached PNG textures")) -> None:
+    """Build procedural PNG clothing, 2D face decals, environment textures & asset manifest."""
+    from voxelriot.assets.factory import ProceduralAssetFactory
+
+    cfg = load_config()
+    fac = ProceduralAssetFactory(cfg.resolve_path(cfg.paths.assets_dir))
+    fac.build_all(overwrite=overwrite)
+    console.print_json(json.dumps(fac.stats(), indent=2))
+
+
+@app.command(name="produce-v3")
+def produce_v3(
+    theme: str = typer.Option("The Kid Who Accidentally Became a Human Wi-Fi Router", "--theme", help="Machinima concept or topic"),
+    preset: str = typer.Option("reference", "--preset", help="reference (720x960 3:4), reference_60, shorts_30, high"),
+    offline: bool = typer.Option(True, "--offline/--ai", help="Use deterministic screenplay or configured AI router"),
+    episode_id: str = typer.Option("ep_v3_custom", "--id", help="Output episode ID"),
+) -> None:
+    """Produce a multi-location VoxelRiot 3.0 machinima episode with shot caching & visual QA."""
+    from voxelriot.core.v3_pipeline import produce_v3_episode
+
+    cfg, db, repo = _bootstrap()
+    try:
+        res = produce_v3_episode(
+            cfg=cfg,
+            repo=repo,
+            episode_id=episode_id,
+            theme_hint=theme,
+            preset=preset,
+            offline=offline,
+        )
+        console.print_json(json.dumps(res, indent=2, default=str))
+    finally:
+        db.dispose()
+
+
 @app.command()
 def test(
     pytest_args: str = typer.Option("-q", "--args", help="Arguments forwarded to pytest"),

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import resource
 import time
-from pathlib import Path
 from typing import Any
 
 from voxelriot.agents.writers_room import CinematographerDirectorAgent

@@ -11,7 +11,6 @@ from pydantic import BaseModel, ValidationError
 
 from voxelriot.ai.providers.base import ProviderError
 from voxelriot.ai.router import AIRouter, build_ai_router
-from voxelriot.ai.structured_output import extract_json_payload, simplify_schema_for_provider
 from voxelriot.core.config import AppConfig
 from voxelriot.database.repository import Repository
 from voxelriot.utils.logging import get_logger

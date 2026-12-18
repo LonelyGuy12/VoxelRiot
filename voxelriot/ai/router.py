@@ -15,7 +15,6 @@ from voxelriot.ai.providers.base import (
     AIProvider,
     AIResponse,
     ModelInfo,
-    ProviderError,
     ProviderHealth,
     ZeroCostViolationError,
 )

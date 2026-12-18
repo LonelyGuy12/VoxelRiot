@@ -127,9 +127,9 @@ func _setup_lighting_and_world() -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = base_ambient_color
 
-	env.ambient_light_energy = base_ambient_energy * (0.48 if is_night else (0.54 if is_outdoor else 0.58))
+	env.ambient_light_energy = base_ambient_energy * (0.64 if is_night else (0.58 if is_outdoor else 0.60))
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.85 if is_outdoor else 0.86
+	env.tonemap_exposure = 0.90 if is_outdoor else 0.88
 
 	# Subtle SSAO grounding shadows & selective bloom on Forward+
 	if bool(render_cfg.get("ssao_enabled", true)):
@@ -380,9 +380,11 @@ func _apply_frame(t: float) -> void:
 			active_shot = c
 			break
 
+	var style_cfg: Dictionary = manifest.get("visual_style", {})
+	var skip_fades := bool(style_cfg.get("skip_edge_fades", false))
 	cam_director.update_camera(t, active_shot, characters, env_builder.room_bounds)
 	vfx_manager.update_lighting(t, lighting_tracks, base_ambient_color, base_ambient_energy, base_key_energy, vfx_tracks)
-	vfx_manager.update_transitions(t, total_duration_sec, transitions, vfx_tracks)
+	vfx_manager.update_transitions(t, total_duration_sec, transitions, vfx_tracks, skip_fades)
 	vfx_manager.update_vfx(t, vfx_tracks, characters)
 
 	if crowd_manager != null:

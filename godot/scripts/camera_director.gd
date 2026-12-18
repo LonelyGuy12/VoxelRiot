@@ -187,14 +187,20 @@ func update_camera(
 		if comp_off.size() >= 2 and shot_type in ["medium_shot", "close_up", "two_shot"]:
 			desired_look += right * float(comp_off[0]) * 0.25 + Vector3(0.0, float(comp_off[1]) * 0.45, 0.0)
 
+		# Prevent close-up / push_in / dolly from putting camera purely along +-X through a partner actor
+		if shot_type in ["medium_shot", "close_up", "extreme_close_up", "dolly", "push_in", "pull_out"]:
+			if desired_pos.z < cpos.z + 0.85:
+				desired_pos.z = cpos.z + maxf(1.25, cpos.distance_to(desired_pos) * 0.65)
+
 		# Ensure no non-target character blocks the camera sightline
 		for other_id in characters.keys():
 			if other_id == target_id or other_id == secondary_id:
 				continue
 			var other: Node3D = characters[other_id]
-			if desired_pos.distance_to(other.position + Vector3(0.0, 1.2, 0.0)) < 1.15:
-				desired_pos += right * 0.90
-				desired_pos.y = maxf(desired_pos.y, 1.82)
+			var seg_dist := desired_pos.distance_to(other.position + Vector3(0.0, 1.2, 0.0))
+			if seg_dist < 1.35:
+				desired_pos.z += 0.95
+				desired_pos.y = maxf(desired_pos.y, 1.75)
 
 	# When cropping vertical 9:16 -> 3:4, keep wider FOV so headroom remains generous during leaps/levitation
 	var ar_mult := 1.08 if aspect_ratio_mode == "3:4" else 1.0

@@ -202,8 +202,14 @@ class FallbackExecutor:
                 )
                 continue
 
+            use_native_ollama_grammar = prov_name == "ollama"
+            sys_content = (
+                system_prompt
+                if use_native_ollama_grammar
+                else f"{system_prompt}\n\n{schema_hint}"
+            )
             base_messages = [
-                AIMessage(role="system", content=f"{system_prompt}\n\n{schema_hint}"),
+                AIMessage(role="system", content=sys_content),
                 AIMessage(
                     role="user",
                     content=user_prompt,

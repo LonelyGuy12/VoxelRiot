@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from voxelriot import __version__
 from voxelriot.ai.router import build_ai_router
 from voxelriot.analytics.tracker import AnalyticsEngine
+from voxelriot.assets.factory import ProceduralAssetFactory
 from voxelriot.audio.tts import TTSEngine
 from voxelriot.core.config import (
     AppConfig,
@@ -30,6 +31,9 @@ from voxelriot.database.repository import Repository
 from voxelriot.publishing.youtube import YouTubePublisher
 from voxelriot.rendering.backend import list_backend_capabilities
 from voxelriot.scheduler.runner import AutonomousScheduler
+from voxelriot.story.machinima_generator import build_human_wifi_router_screenplay
+from voxelriot.story.story_bible import StoryBible
+from voxelriot.timeline.schema import EpisodeManifestV3
 from voxelriot.utils.benchmark import run_benchmark
 from voxelriot.utils.logging import (
     get_recent_logs,
@@ -643,6 +647,92 @@ def create_app(
         if not target.exists() or not target.is_file():
             raise HTTPException(status_code=404, detail="Media file not found")
         return FileResponse(target)
+
+    @app.get("/api/assets-media/{subpath:path}")
+    def serve_asset_media(subpath: str) -> FileResponse:
+        assets_root = cfg.resolve_path(cfg.paths.assets_dir)
+        target = ensure_within(assets_root / subpath, assets_root)
+        if not target.exists() or not target.is_file():
+            raise HTTPException(status_code=404, detail="Asset file not found")
+        return FileResponse(target)
+
+    @app.get("/api/v3/reference-analysis")
+    def get_v3_reference_analysis() -> dict[str, Any]:
+        out_root = cfg.resolve_path(cfg.paths.output_dir)
+        frames_dir = out_root / "reference_analysis" / "frames"
+        sample_frames = []
+        if frames_dir.exists():
+            for p in sorted(frames_dir.glob("ref_*.jpg"))[:12]:
+                sample_frames.append(f"/api/media/reference_analysis/frames/{p.name}")
+        demo_frames: list[str] = []
+        demos_dir = out_root / "demos"
+        if demos_dir.exists():
+            for p in sorted(demos_dir.glob("v3_*.png"))[:8]:
+                demo_frames.append(f"/api/media/demos/{p.name}")
+        return {
+            "reference_metrics": {
+                "resolution": "720x960",
+                "aspect_ratio": "3:4",
+                "fps": 60,
+                "duration_sec": 142.13,
+                "cuts_detected": 124,
+                "median_shot_sec": 1.03,
+                "mean_luma": 93.3,
+                "mean_contrast_std": 54.8,
+                "mean_hsv_saturation": 113.8,
+                "audio_mean_db": -17.1,
+                "audio_max_db": -3.6,
+            },
+            "reference_frames": sample_frames,
+            "v3_demo_frames": demo_frames,
+            "v3_demo_video": "/api/media/demos/wifi_router_v3_demo.mp4" if (demos_dir / "wifi_router_v3_demo.mp4").exists() else None,
+        }
+
+    @app.get("/api/v3/assets")
+    def get_v3_assets() -> dict[str, Any]:
+        fac = ProceduralAssetFactory(cfg.resolve_path(cfg.paths.assets_dir))
+        if not fac.manifest_path.exists():
+            fac.build_all()
+        reg = fac.registry()
+        sample_textures = [
+            {
+                "id": e.asset_id,
+                "name": e.display_name,
+                "category": e.category,
+                "url": f"/api/assets-media/{e.relative_path}",
+            }
+            for e in fac.manifest.entries.values()
+            if e.asset_type in {"texture", "face_decal"} and e.relative_path
+        ][:36]
+        return {
+            "stats": fac.stats(),
+            "capabilities": reg.catalog_summary(),
+            "sample_textures": sample_textures,
+        }
+
+    @app.get("/api/v3/story-bible")
+    def get_v3_story_bible() -> dict[str, Any]:
+        bible = StoryBible.load(cfg.resolve_path(cfg.paths.data_dir) / "story_bible.json")
+        return bible.model_dump()
+
+    @app.get("/api/v3/storyboard")
+    def get_v3_storyboard() -> dict[str, Any]:
+        demos_dir = cfg.resolve_path(cfg.paths.output_dir) / "demos"
+        manifest_file = demos_dir / "wifi_router_v3_manifest.json"
+        if manifest_file.exists():
+            m = EpisodeManifestV3.model_validate_json(manifest_file.read_text(encoding="utf-8"))
+            return m.model_dump()
+        return build_human_wifi_router_screenplay()
+
+    @app.post("/api/v3/shots/{shot_id}/invalidate")
+    def invalidate_cached_shot(shot_id: str) -> dict[str, Any]:
+        cache_dir = cfg.resolve_path(cfg.paths.data_dir) / "shot_cache"
+        removed = 0
+        if cache_dir.exists():
+            for fp in cache_dir.glob(f"{shot_id}_*.mp4"):
+                fp.unlink(missing_ok=True)
+                removed += 1
+        return {"shot_id": shot_id, "invalidated_files": removed}
 
     @app.websocket("/ws/events")
     async def ws_events(ws: WebSocket) -> None:

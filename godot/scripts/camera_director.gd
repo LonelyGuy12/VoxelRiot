@@ -168,9 +168,9 @@ func update_camera(
 				desired_fov = lerpf(58.0, 38.0, ease_prog)
 			"snap_zoom", "crash_zoom":
 				var fast_p := clampf(shot_progress * 4.0, 0.0, 1.0)
-				desired_look = head_pos
-				desired_pos = cpos + fwd * lerpf(2.55, 1.68, fast_p) + Vector3(0.0, 1.68, 0.0)
-				desired_fov = lerpf(56.0, 42.0, fast_p)
+				desired_look = chest_pos + Vector3(0.0, 0.25, 0.0)
+				desired_pos = cpos + fwd * lerpf(3.05, 2.35, fast_p) + Vector3(0.0, 1.72, 0.0)
+				desired_fov = lerpf(58.0, 48.0, fast_p)
 			"camera_shake":
 				desired_look = Vector3(cpos.x, maxf(0.85, cpos.y + 0.55), cpos.z)
 				desired_pos = Vector3(cpos.x + 0.48, 1.68, cpos.z + 3.15)
@@ -196,8 +196,9 @@ func update_camera(
 				desired_pos += right * 0.90
 				desired_pos.y = maxf(desired_pos.y, 1.82)
 
-	var ar_mult := 0.86 if aspect_ratio_mode == "3:4" else 1.0
-	desired_fov = clampf((desired_fov * ar_mult) / zoom_factor, 24.0, 68.0)
+	# When cropping vertical 9:16 -> 3:4, keep wider FOV so headroom remains generous during leaps/levitation
+	var ar_mult := 1.08 if aspect_ratio_mode == "3:4" else 1.0
+	desired_fov = clampf((desired_fov * ar_mult) / zoom_factor, 24.0, 72.0)
 
 	# Keep camera inside room bounds so it never clips walls or floor
 	var min_b := room_bounds.position

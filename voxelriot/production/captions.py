@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from voxelriot.timeline.schema import CompiledDialogueLine, CompiledManifest
+from voxelriot.timeline.schema import CompiledDialogueLine, CompiledManifest, EpisodeManifestV3
+
+
+_EMPHASIS_WORDS = {
+    "5g", "wifi", "wi-fi", "wifi!", "billionaires!", "thousand", "million", "zero",
+    "lightning", "exploded", "screamed", "glowing", "shadow", "internet", "free",
+    "on!", "no!", "never", "nine", "hundred", "five-bar", "detention", "chaos",
+}
 
 
 def _hex_to_ass_bgr(hex_color: str) -> str:
@@ -115,6 +122,110 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     + pop_tag
                     + " ".join(rendered_words)
                 )
+
+    out_ass_path.parent.mkdir(parents=True, exist_ok=True)
+    out_ass_path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
+    return out_ass_path
+
+
+def _is_emphasis_word(word: str) -> bool:
+    clean = word.strip(".,!?:;\"'").lower()
+    if clean in _EMPHASIS_WORDS or word.strip().endswith("!"):
+        return True
+    if any(ch.isdigit() for ch in clean):
+        return True
+    return len(clean) >= 4 and word.strip(".,!?").isupper()
+
+
+def generate_reference_ass_captions(
+    manifest: EpisodeManifestV3 | CompiledManifest,
+    out_ass_path: Path,
+    highlight_hex: str = "#FFD447",
+) -> Path:
+    """Reference-inspired bold centered 1-2 word burst captions with stroke and emphasis badges."""
+    w = manifest.width
+    h = manifest.height
+    font_size = max(34, int(round(w * 0.068)))
+    # ~58-62% down frame: cleanly clears characters' faces in upper half & Shorts bottom bars!
+    margin_v = int(round(h * 0.355))
+    margin_lr = int(round(w * 0.06))
+    outline_px = max(4, int(round(font_size * 0.11)))
+    box_ass = _hex_to_ass_bgr(highlight_hex)
+
+    header = f"""[Script Info]
+Title: {manifest.title}
+ScriptType: v4.00+
+PlayResX: {w}
+PlayResY: {h}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: RefWord,Arial Rounded MT Bold,{font_size},&H00FFFFFF&,&H000000FF&,&H000A0A10&,&H80000000&,-1,0,0,0,100,100,0,0,1,{outline_px},2,2,{margin_lr},{margin_lr},{margin_v},1
+Style: RefBadge,Arial Rounded MT Bold,{font_size},&H00121218&,&H000000FF&,{box_ass},{box_ass},-1,0,0,0,100,100,0,0,3,8,0,2,{margin_lr},{margin_lr},{margin_v},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    word_items: list[tuple[str, float, float]] = []
+    if isinstance(manifest, EpisodeManifestV3):
+        for sh in manifest.shots:
+            text = (sh.dialogue_text or sh.narration_text or "").strip()
+            if not text:
+                continue
+            if sh.word_timings:
+                for wt in sh.word_timings:
+                    word_items.append(
+                        (
+                            str(wt["word"]),
+                            sh.start_sec + float(wt["start_sec"]),
+                            sh.start_sec + float(wt["end_sec"]),
+                        )
+                    )
+            else:
+                words = text.split()
+                dur = max(0.3, (sh.audio_duration_sec or sh.duration_sec))
+                step = dur / max(1, len(words))
+                for idx, wd in enumerate(words):
+                    word_items.append(
+                        (wd, sh.start_sec + idx * step, sh.start_sec + (idx + 1) * step)
+                    )
+    else:
+        for line in manifest.dialogue_tracks:
+            for chunk in _chunk_words(line, max_words_per_chunk=1):
+                word_items.extend(chunk)
+
+    events: list[str] = []
+    # Pair rapid consecutive tiny words (<0.20s) when both are short (e.g. "to a") so reading stays crisp!
+    i = 0
+    while i < len(word_items):
+        word, ws, we = word_items[i]
+        group_words = [word]
+        group_end = we
+        if (
+            not _is_emphasis_word(word)
+            and (we - ws) < 0.22
+            and len(word) <= 3
+            and i + 1 < len(word_items)
+            and not _is_emphasis_word(word_items[i + 1][0])
+            and len(word_items[i + 1][0]) <= 5
+        ):
+            group_words.append(word_items[i + 1][0])
+            group_end = word_items[i + 1][2]
+            i += 2
+        else:
+            i += 1
+
+        seg_start = ws
+        seg_end = max(seg_start + 0.09, group_end)
+        phrase = " ".join(group_words)
+        use_badge = len(group_words) == 1 and _is_emphasis_word(group_words[0])
+        style_name = "RefBadge" if use_badge else "RefWord"
+        pop = "{\\fscx92\\fscy92\\t(0,45,\\fscx106\\fscy106)\\t(45,100,\\fscx100\\fscy100)}"
+        events.append(
+            f"Dialogue: 0,{_fmt_ass_time(seg_start)},{_fmt_ass_time(seg_end)},{style_name},,0,0,0,,{pop}{_escape_ass(phrase)}"
+        )
 
     out_ass_path.parent.mkdir(parents=True, exist_ok=True)
     out_ass_path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")

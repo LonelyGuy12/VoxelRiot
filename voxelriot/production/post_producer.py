@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from voxelriot.core.config import AppConfig, ensure_within
-from voxelriot.production.captions import generate_ass_captions
+from voxelriot.production.captions import generate_ass_captions, generate_reference_ass_captions
 from voxelriot.timeline.schema import CompiledManifest
 from voxelriot.utils.logging import get_logger
 
@@ -184,7 +184,10 @@ class PostProducer:
         mixed_wav = work_dir / f"{manifest.episode_id}_mixed.wav"
 
         try:
-            generate_ass_captions(caption_manifest, ass_path)
+            if getattr(self.cfg.video, "subtitle_style", "reference") == "reference":
+                generate_reference_ass_captions(caption_manifest, ass_path)
+            else:
+                generate_ass_captions(caption_manifest, ass_path)
             self.mix_audio(manifest, mixed_wav)
 
             # Escape path cleanly for FFmpeg ass filter

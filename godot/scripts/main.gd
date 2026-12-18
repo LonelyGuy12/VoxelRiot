@@ -127,9 +127,9 @@ func _setup_lighting_and_world() -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = base_ambient_color
 
-	env.ambient_light_energy = base_ambient_energy * (0.48 if is_night else (0.58 if is_outdoor else 0.72))
+	env.ambient_light_energy = base_ambient_energy * (0.48 if is_night else (0.54 if is_outdoor else 0.58))
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.88 if is_outdoor else 0.94
+	env.tonemap_exposure = 0.85 if is_outdoor else 0.86
 
 	# Subtle SSAO grounding shadows & selective bloom on Forward+
 	if bool(render_cfg.get("ssao_enabled", true)):

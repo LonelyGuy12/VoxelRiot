@@ -245,7 +245,7 @@ func update(t: float) -> Dictionary:
 	var scale_mult := Vector3.ONE
 	var y_hover := 0.0
 	var is_shadow := active_state == "shadow_silhouette"
-	var use_glow_eyes := is_shadow or active_state in ["glowing_body", "electrified", "energy_powered", "fire_powered"]
+	var use_glow_eyes := is_shadow or active_state in ["energy_powered", "fire_powered"]
 
 	match active_state:
 		"shadow_silhouette":

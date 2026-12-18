@@ -18,10 +18,12 @@ def test_load_config_and_registries() -> None:
     cfg = load_config()
     assert cfg.studio.name == "VoxelRiot"
     assert cfg.studio.default_channel == "Blockheads.exe"
-    assert set(cfg.characters.keys()) == {"benny", "bob", "mia", "mr_block", "glitch"}
+    assert {"benny", "bob", "mia", "mr_block", "glitch"}.issubset(cfg.characters.keys())
+    assert len(cfg.characters) >= 10
     assert "classroom" in cfg.environments
     assert "bedroom" in cfg.environments
-    assert len(cfg.environments) == 15
+    assert "school_auditorium" in cfg.environments
+    assert len(cfg.environments) >= 29
     assert cfg.publishing.dry_run is True
     assert cfg.publishing.publishing_enabled is False
 

@@ -25,6 +25,8 @@ DEFAULT_PRONUNCIATIONS: dict[str, str] = {
     "AI": "A I",
     "DIY": "D I Y",
     "WiFi": "Why Fye",
+    "Wi-Fi": "Why Fye",
+    "router": "row-ter",
     "NPC": "N P C",
     "XP": "X P",
     "HP": "H P",
@@ -275,7 +277,18 @@ class TTSEngine:
         clean_text = " ".join(text.strip().split())
         spoken_text = apply_pronunciation_dict(clean_text)
         char_def = self.cfg.characters.get(character_id)
-        voice = char_def.voice if char_def else CharacterVoice()
+        if char_def:
+            voice = char_def.voice
+        elif character_id == "narrator":
+            voice = CharacterVoice(
+                macos_voice="Daniel",
+                piper_model="en_US-lessac-medium",
+                pitch_semitones=-0.5,
+                speed_rate=1.12,
+                volume_db=0.8,
+            )
+        else:
+            voice = CharacterVoice()
         # Apply conservative pitch shaping bounds to avoid unnatural artifacts
         safe_pitch = max(-4.2, min(4.2, voice.pitch_semitones))
         shaped_voice = voice.model_copy(update={"pitch_semitones": safe_pitch})

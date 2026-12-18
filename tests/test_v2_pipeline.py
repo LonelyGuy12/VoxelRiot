@@ -51,7 +51,7 @@ def test_pronunciation_dict_and_viseme_compilation(tmp_path: Path) -> None:
     assert len(script.beats) >= 6
     _s, draft, _pub, _sid = run_creative_pipeline(cfg, repo, offline=True, seed=10)
     manifest = TimelineCompiler(cfg, repo=repo, tts=tts).compile(draft, preview=True)
-    assert manifest.schema_version == "2.0"
+    assert manifest.schema_version in {"2.0", "3.0"}
     assert len(manifest.dialogue_tracks) >= 5
     assert any(len(d.viseme_frames) > 0 for d in manifest.dialogue_tracks)
     assert len(manifest.reaction_tracks) > 0

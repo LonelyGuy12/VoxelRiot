@@ -10,7 +10,36 @@ import numpy as np
 
 from voxelriot.core.config import AppConfig
 from voxelriot.database.repository import Repository
-from voxelriot.timeline.schema import SFX_IDS
+
+SFX_IDS: tuple[str, ...] = (
+    "cartoon_impact",
+    "dramatic_sting",
+    "footstep",
+    "door_open",
+    "door_slam",
+    "falling_whistle",
+    "surprise_boing",
+    "awkward_silence",
+    "notification_ding",
+    "whoosh",
+    "cartoon_explosion",
+    "glitch_zap",
+    "room_ambience",
+    "chuckle_pop",
+    "creaky_door",
+    "thunder_rumble",
+    "outdoor_wind",
+    "music_comedy_bed",
+    "music_spooky_bed",
+    "power_up_charge",
+    "electric_crack",
+    "wifi_connect_chime",
+    "crowd_gasp",
+    "crowd_cheer",
+    "crowd_clap",
+    "transformation_whoosh",
+    "sparkle_chime",
+)
 
 
 def _write_mono_wav(path: Path, samples: np.ndarray, sample_rate: int = 22050) -> float:
@@ -199,6 +228,31 @@ class SFXLibrary:
                 lt = t[mask] - idx * step
                 pluck = np.sin(2 * np.pi * freq * lt) * 0.7 + np.sin(4 * np.pi * freq * lt) * 0.22
                 sig[mask] = pluck * np.exp(-7.5 * lt) * 0.16
+        elif sound_id == "power_up_charge":
+            t = np.linspace(0.0, 1.1, int(sr * 1.1), endpoint=False)
+            freq = 160.0 + 720.0 * (t / 1.1) ** 1.7
+            sig = np.sin(2 * np.pi * np.cumsum(freq) / sr) * np.linspace(0.15, 0.75, len(t))
+        elif sound_id in ("electric_crack", "transformation_whoosh"):
+            t = np.linspace(0.0, 0.55, int(sr * 0.55), endpoint=False)
+            noise = rng.normal(0.0, 0.35, len(t)) * np.exp(-5.0 * t)
+            mod = np.sin(2 * np.pi * (480.0 + 620.0 * np.sin(38.0 * t)) * t) * np.exp(-6.0 * t) * 0.45
+            sig = noise + mod
+        elif sound_id in ("wifi_connect_chime", "sparkle_chime"):
+            t = np.linspace(0.0, 0.65, int(sr * 0.65), endpoint=False)
+            part1 = np.sin(2 * np.pi * 880.0 * t) * np.exp(-9.0 * t) * 0.38
+            mask = t > 0.14
+            part2 = np.zeros_like(t)
+            part2[mask] = np.sin(2 * np.pi * 1318.5 * (t[mask] - 0.14)) * np.exp(-8.0 * (t[mask] - 0.14)) * 0.45
+            sig = part1 + part2
+        elif sound_id == "crowd_gasp":
+            t = np.linspace(0.0, 0.65, int(sr * 0.65), endpoint=False)
+            env = np.sin(np.pi * t / 0.65)
+            sig = rng.normal(0.0, 0.18, len(t)) * env + np.sin(2 * np.pi * 340.0 * t) * env * 0.12
+        elif sound_id in ("crowd_cheer", "crowd_clap"):
+            t = np.linspace(0.0, 1.4, int(sr * 1.4), endpoint=False)
+            env = np.sin(np.pi * np.clip(t / 1.4, 0.0, 1.0)) ** 0.7
+            bursts = (np.sin(2 * np.pi * 14.0 * t) > 0.2).astype(np.float32) * 0.16 + 0.12
+            sig = rng.normal(0.0, 1.0, len(t)) * bursts * env
         elif sound_id == "music_spooky_bed":
             # Playful spooky pizzicato & eerie pad (4.0s loop)
             dur = 4.0

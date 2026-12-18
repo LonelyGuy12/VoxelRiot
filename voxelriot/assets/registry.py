@@ -201,7 +201,7 @@ ANIMATION_LIBRARY: tuple[str, ...] = (
     "use_phone", "read_book", "eat_food", "write", "carry_box", "push_object", "press_button",
     "drive_vehicle", "hold_microphone", "give_object", "shake_hands", "hug", "interact_furniture",
     # Comedy
-    "double_take", "dramatic_recoil", "facepalm", "laugh", "awkward_stare", "panic",
+    "double_take", "dramatic_recoil", "recoil_shock", "stare_disbelief", "slow_turn", "facepalm", "laugh", "awkward_stare", "panic",
     "embarrassment", "anger", "tantrum", "cry", "shock", "confusion", "frustration", "fear",
     "sarcastic_reaction", "celebration", "victory_pose", "dance",
     # Special & Transformation actions

@@ -1,6 +1,5 @@
 """Timeline schemas and deterministic compiler."""
 
-from voxelriot.timeline.compiler import TimelineCompiler, TimelineCompilationError
 from voxelriot.timeline.schema import (
     ANIMATION_IDS,
     CAMERA_SHOTS,
@@ -13,6 +12,14 @@ from voxelriot.timeline.schema import (
     CompiledManifest,
     EpisodeDraftTimeline,
 )
+
+
+def __getattr__(name: str):
+    if name in ("TimelineCompiler", "TimelineCompilationError"):
+        from voxelriot.timeline.compiler import TimelineCompilationError, TimelineCompiler
+
+        return TimelineCompiler if name == "TimelineCompiler" else TimelineCompilationError
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     "ANIMATION_IDS",

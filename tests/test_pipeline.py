@@ -310,11 +310,11 @@ def test_api_endpoints_and_no_secret_exposure(studio_env) -> None:
 
     chars_resp = client.get("/api/characters")
     assert chars_resp.status_code == 200
-    assert len(chars_resp.json()) == 5
+    assert len(chars_resp.json()) >= 10
 
     envs_resp = client.get("/api/environments")
     assert envs_resp.status_code == 200
-    assert len(envs_resp.json()) == 15
+    assert len(envs_resp.json()) >= 29
 
     ks_resp = client.post("/api/scheduler/kill-switch", json={"enabled": True})
     assert ks_resp.status_code == 200

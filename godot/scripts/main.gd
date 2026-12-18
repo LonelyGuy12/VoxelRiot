@@ -123,9 +123,9 @@ func _setup_lighting_and_world() -> void:
 
 	if bool(render_cfg.get("glow_enabled", true)):
 		env.glow_enabled = true
-		env.glow_bloom = minf(0.12, float(style_cfg.get("bloom_intensity", 0.10)))
-		env.glow_hdr_threshold = 1.25
-		env.glow_intensity = 0.35
+		env.glow_bloom = minf(0.07, float(style_cfg.get("bloom_intensity", 0.05)))
+		env.glow_hdr_threshold = 1.45
+		env.glow_intensity = 0.28
 
 	env.adjustment_enabled = true
 	env.adjustment_saturation = float(style_cfg.get("saturation", 1.10))
@@ -288,6 +288,22 @@ func _apply_frame(t: float) -> void:
 					anim = listener_gest
 				break
 
+		var transform_name := "none"
+		var transform_color := ""
+		var tf_tracks: Array = manifest.get("transformation_tracks", [])
+		for tf in tf_tracks:
+			if str(tf.get("character", "")) == cid and t >= float(tf.get("start_sec", 0.0)) and t <= float(tf.get("end_sec", 0.0)):
+				transform_name = str(tf.get("transformation", tf.get("state", "none")))
+				transform_color = str(tf.get("color", ""))
+				break
+
+		var held_prop := ""
+		var prop_tracks: Array = manifest.get("prop_tracks", [])
+		for pr in prop_tracks:
+			if str(pr.get("character", "")) == cid and t >= float(pr.get("start_sec", 0.0)) and t <= float(pr.get("end_sec", 0.0)):
+				held_prop = str(pr.get("prop", pr.get("prop_id", "")))
+				break
+
 		var look_pos := Vector3(0.0, 1.4, 2.0)
 		var has_look := false
 		if not target_char_id.is_empty() and characters.has(target_char_id):
@@ -303,6 +319,13 @@ func _apply_frame(t: float) -> void:
 			look_pos = target_pos + Vector3(0.0, 1.45, 0.0)
 			has_look = true
 
+		var ext_narr := false
+		var nar_tracks: Array = manifest.get("narration_tracks", [])
+		for nr in nar_tracks:
+			if t >= float(nr.get("start_sec", 0.0)) and t <= float(nr.get("end_sec", 0.0)):
+				ext_narr = true
+				break
+
 		ch.update_state(
 			t,
 			anim,
@@ -314,7 +337,11 @@ func _apply_frame(t: float) -> void:
 			has_look,
 			active_viseme if speaker_id == cid else "rest",
 			anim_intensity,
-			listener_gest
+			listener_gest,
+			transform_name,
+			transform_color,
+			held_prop,
+			ext_narr and (speaker_id != cid)
 		)
 
 	var active_shot: Dictionary = {"shot_type": "wide_shot", "start_sec": 0.0, "end_sec": total_duration_sec}
@@ -324,8 +351,8 @@ func _apply_frame(t: float) -> void:
 			break
 
 	cam_director.update_camera(t, active_shot, characters, env_builder.room_bounds)
-	vfx_manager.update_lighting(t, lighting_tracks, base_ambient_color, base_ambient_energy, base_key_energy)
-	vfx_manager.update_transitions(t, total_duration_sec, transitions)
+	vfx_manager.update_lighting(t, lighting_tracks, base_ambient_color, base_ambient_energy, base_key_energy, vfx_tracks)
+	vfx_manager.update_transitions(t, total_duration_sec, transitions, vfx_tracks)
 	vfx_manager.update_vfx(t, vfx_tracks, characters)
 
 

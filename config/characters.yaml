@@ -16,16 +16,26 @@ characters:
       accent_color: "#60A5FA"
       hair_style: "messy_tuft"
       hair_color: "#5C3A21"
-      accessories: ["backpack_strap", "red_sneakers"]
+      outfit_preset: "hoodie_blue"
+      pants_preset: "denim_blue"
+      shoe_preset: "red"
+      body_type: "kid"
+      accessories: ["backpack_strap", "red_sneakers", "forward_cap"]
       scale: [1.0, 0.98, 1.0]
       glitch_fx: false
     clothing_variations:
       - name: "classic_blue"
+        outfit_preset: "hoodie_blue"
         torso_color: "#2563EB"
         leg_color: "#1E3A8A"
-      - name: "gym_hoodie"
-        torso_color: "#3B82F6"
-        leg_color: "#334155"
+      - name: "wifi_super_tee"
+        outfit_preset: "wifi_spark"
+        torso_color: "#2563EB"
+        leg_color: "#1E3A8A"
+      - name: "yellow_jacket"
+        outfit_preset: "jacket_yellow"
+        torso_color: "#EAB308"
+        leg_color: "#1E3A8A"
     voice:
       macos_voice: "Junior"
       piper_model: "en_US-lessac-medium"
@@ -109,15 +119,21 @@ characters:
       accent_color: "#4ADE80"
       hair_style: "spiky_crop"
       hair_color: "#222222"
-      accessories: ["backward_cap"]
+      outfit_preset: "jacket_olive"
+      pants_preset: "denim_slate"
+      shoe_preset: "slate"
+      body_type: "athletic"
+      accessories: ["backward_cap", "gold_chain"]
       scale: [1.03, 1.0, 1.03]
       glitch_fx: false
     clothing_variations:
       - name: "classic_green"
+        outfit_preset: "hoodie_lime"
         torso_color: "#16A34A"
         leg_color: "#14532D"
-      - name: "chaos_vest"
-        torso_color: "#22C55E"
+      - name: "chaos_jacket"
+        outfit_preset: "jacket_yellow"
+        torso_color: "#EAB308"
         leg_color: "#1F2937"
     voice:
       macos_voice: "Fred"
@@ -150,14 +166,20 @@ characters:
       accent_color: "#F472B6"
       hair_style: "sleek_bob"
       hair_color: "#1E1B4B"
-      accessories: ["round_glasses"]
+      outfit_preset: "hoodie_lavender"
+      pants_preset: "plum_skirt"
+      shoe_preset: "white"
+      body_type: "slim"
+      accessories: ["round_glasses", "headphones"]
       scale: [0.96, 0.99, 0.96]
       glitch_fx: false
     clothing_variations:
       - name: "purple_sweater"
+        outfit_preset: "hoodie_lavender"
         torso_color: "#9333EA"
         leg_color: "#4C1D95"
-      - name: "pink_jacket"
+      - name: "pink_tshirt"
+        outfit_preset: "tshirt_pink"
         torso_color: "#DB2777"
         leg_color: "#312E81"
     voice:
@@ -191,7 +213,11 @@ characters:
       accent_color: "#DC2626"
       hair_style: "flat_top_gray"
       hair_color: "#6B7280"
-      accessories: ["red_tie", "mustache"]
+      outfit_preset: "suit_charcoal"
+      pants_preset: "formal_black"
+      shoe_preset: "slate"
+      body_type: "bulky"
+      accessories: ["red_tie", "mustache", "round_glasses"]
       scale: [1.08, 1.08, 1.08]
       glitch_fx: false
     clothing_variations:
@@ -232,7 +258,11 @@ characters:
       accent_color: "#A855F7"
       hair_style: "voxel_crown"
       hair_color: "#22D3EE"
-      accessories: ["floating_cubes", "neon_visor"]
+      outfit_preset: "cyber_cyan"
+      pants_preset: "formal_black"
+      shoe_preset: "blue"
+      body_type: "slim"
+      accessories: ["floating_cubes", "neon_visor", "wifi_antenna"]
       scale: [0.98, 1.02, 0.98]
       glitch_fx: true
     clothing_variations:
@@ -253,5 +283,198 @@ characters:
       - "Teleports into frame mid-sentence"
       - "Tilts head unnaturally during silence"
       - "Leaves floating props behind"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  maya:
+    id: maya
+    display_name: Maya
+    role: enthusiastic_classmate
+    personality: "Hyper-expressive classmate and cafeteria reporter who treats every tiny hallway rumor like breaking news."
+    relationships:
+      benny: "Cheers Benny on right until things catch fire."
+      mia: "Gossip partner and reaction foil."
+    appearance:
+      skin_color: "#C68B59"
+      torso_color: "#0D9488"
+      leg_color: "#1E293B"
+      accent_color: "#5EEAD4"
+      hair_style: "pigtails"
+      hair_color: "#1F2937"
+      outfit_preset: "jacket_yellow"
+      pants_preset: "jeans_dark"
+      shoe_preset: "brown"
+      body_type: "kid"
+      accessories: ["beanie"]
+      scale: [0.96, 0.97, 0.96]
+      glitch_fx: false
+    clothing_variations:
+      - name: "yellow_bomber"
+        outfit_preset: "jacket_yellow"
+        torso_color: "#EAB308"
+        leg_color: "#1E293B"
+    voice:
+      macos_voice: "Samantha"
+      piper_model: "en_US-amy-medium"
+      pitch_semitones: 1.4
+      speed_rate: 1.06
+      volume_db: 0.0
+    caption_color: "#FACC15"
+    behavior_traits:
+      - "Gasps loudly with hands raised"
+      - "Sprints toward drama with phone out"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  leo:
+    id: leo
+    display_name: Leo
+    role: gamer_best_friend
+    personality: "Sleep-deprived Wi-Fi obsessed gamer kid who measures human worth in ping milliseconds."
+    relationships:
+      benny: "Begs Benny to stand still when the signal is strong."
+    appearance:
+      skin_color: "#F2C19E"
+      torso_color: "#0284C7"
+      leg_color: "#334155"
+      accent_color: "#38BDF8"
+      hair_style: "emo_bangs"
+      hair_color: "#3B281B"
+      outfit_preset: "tshirt_sky"
+      pants_preset: "denim_slate"
+      shoe_preset: "blue"
+      body_type: "kid"
+      accessories: ["headphones", "forward_cap"]
+      scale: [0.98, 0.98, 0.98]
+      glitch_fx: false
+    clothing_variations:
+      - name: "sky_gamer"
+        outfit_preset: "tshirt_sky"
+        torso_color: "#0284C7"
+        leg_color: "#334155"
+    voice:
+      macos_voice: "Junior"
+      piper_model: "en_US-lessac-medium"
+      pitch_semitones: 0.6
+      speed_rate: 1.1
+      volume_db: 0.0
+    caption_color: "#38BDF8"
+    behavior_traits:
+      - "Stares down at glowing phone in panic"
+      - "Celebrates zero-ms ping wildly"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  coach_brick:
+    id: coach_brick
+    display_name: "Coach Brick"
+    role: gym_enthusiast
+    personality: "Loud, muscular gym coach who thinks dodgeballs and push-ups solve technology glitches."
+    relationships:
+      mr_block: "Screams louder than Mr. Block across hallways."
+    appearance:
+      skin_color: "#E8B490"
+      torso_color: "#B91C1C"
+      leg_color: "#1E293B"
+      accent_color: "#F8FAFC"
+      hair_style: "buzz_fade"
+      hair_color: "#4B5563"
+      outfit_preset: "jacket_crimson"
+      pants_preset: "denim_slate"
+      shoe_preset: "red"
+      body_type: "bulky"
+      accessories: ["mustache"]
+      scale: [1.14, 1.07, 1.12]
+      glitch_fx: false
+    clothing_variations:
+      - name: "varsity_crimson"
+        outfit_preset: "jacket_crimson"
+        torso_color: "#B91C1C"
+        leg_color: "#1E293B"
+    voice:
+      macos_voice: "Fred"
+      piper_model: "en_US-ryan-medium"
+      pitch_semitones: -2.0
+      speed_rate: 1.02
+      volume_db: 0.5
+    caption_color: "#FB923C"
+    behavior_traits:
+      - "Pounds chest dramatically"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  principal_cube:
+    id: principal_cube
+    display_name: "Principal Cube"
+    role: theatrical_principal
+    personality: "Overly dramatic school principal who turns every assembly into an award ceremony or emergency lockdown."
+    relationships:
+      mr_block: "Calls Mr. Block to the stage unannounced."
+    appearance:
+      skin_color: "#F4CAA7"
+      torso_color: "#581C87"
+      leg_color: "#0F172A"
+      accent_color: "#FBBF24"
+      hair_style: "side_part_dad"
+      hair_color: "#4A2E1B"
+      outfit_preset: "suit_plum"
+      pants_preset: "formal_black"
+      shoe_preset: "slate"
+      body_type: "standard"
+      accessories: ["bowtie", "round_glasses"]
+      scale: [1.05, 1.06, 1.05]
+      glitch_fx: false
+    clothing_variations:
+      - name: "assembly_suit"
+        outfit_preset: "suit_plum"
+        torso_color: "#581C87"
+        leg_color: "#0F172A"
+    voice:
+      macos_voice: "Daniel"
+      piper_model: "en_GB-alan-medium"
+      pitch_semitones: -1.8
+      speed_rate: 0.96
+      volume_db: 0.5
+    caption_color: "#C084FC"
+    behavior_traits:
+      - "Grabs auditorium microphone tightly"
+    supported_animations: *all_anims
+    supported_expressions: *all_exprs
+
+  ms_pixel:
+    id: ms_pixel
+    display_name: "Ms. Pixel"
+    role: science_teacher
+    personality: "Excited robotics & physics teacher who gets far too thrilled whenever students gain accidental superpowers."
+    relationships:
+      benny: "Takes frantic science measurements around glowing Benny."
+    appearance:
+      skin_color: "#D89E74"
+      torso_color: "#E2E8F0"
+      leg_color: "#0284C7"
+      accent_color: "#0284C7"
+      hair_style: "high_bun"
+      hair_color: "#7C2D12"
+      outfit_preset: "lab_white"
+      pants_preset: "denim_blue"
+      shoe_preset: "white"
+      body_type: "slim"
+      accessories: ["lab_goggles"]
+      scale: [0.97, 1.01, 0.97]
+      glitch_fx: false
+    clothing_variations:
+      - name: "lab_coat"
+        outfit_preset: "lab_white"
+        torso_color: "#E2E8F0"
+        leg_color: "#0284C7"
+    voice:
+      macos_voice: "Samantha"
+      piper_model: "en_US-amy-medium"
+      pitch_semitones: 0.5
+      speed_rate: 1.04
+      volume_db: 0.0
+    caption_color: "#2DD4BF"
+    behavior_traits:
+      - "Adjusts goggles when energy spikes"
     supported_animations: *all_anims
     supported_expressions: *all_exprs

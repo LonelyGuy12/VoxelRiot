@@ -120,7 +120,8 @@ class AIConfig(BaseModel):
 
 class RenderConfig(BaseModel):
     backend: str = "godot"  # godot | blender
-    preset: str = "high"  # preview | balanced | high | ultra
+    preset: str = "high"  # preview | balanced | high | ultra | reference
+    aspect_mode: str = "9:16"  # 9:16 | 3:4 | 16:9
     ssao_enabled: bool = True
     glow_enabled: bool = True
     volumetric_fog_enabled: bool = False
@@ -135,11 +136,15 @@ class VideoConfig(BaseModel):
     height: int = 1920
     fps: int = 30
     min_duration_seconds: int = 20
-    max_duration_seconds: int = 45
-    duration_preset: str = "standard"
+    max_duration_seconds: int = 180
+    duration_preset: str = "standard"  # micro | standard | extended | machinima
     preview_width: int = 540
     preview_height: int = 960
     preview_fps: int = 24
+    reference_width: int = 720
+    reference_height: int = 960
+    reference_fps: int = 60
+    subtitle_style: str = "reference"  # reference | classic
     video_codec: str = "libx264"
     audio_codec: str = "aac"
     crf: int = 18
@@ -192,6 +197,10 @@ class CharacterAppearance(BaseModel):
     accent_color: str
     hair_style: str
     hair_color: str
+    outfit_preset: str = ""
+    pants_preset: str = "denim_blue"
+    shoe_preset: str = "slate"
+    body_type: str = "standard"  # standard | athletic | slim | bulky | kid
     accessories: list[str] = Field(default_factory=list)
     scale: list[float] = Field(default_factory=lambda: [1.0, 1.0, 1.0])
     glitch_fx: bool = False
@@ -329,7 +338,7 @@ class AppConfig(BaseModel):
             self.paths.schemas_dir,
         ):
             self.resolve_path(p).mkdir(parents=True, exist_ok=True)
-        for sub in ("voices", "sounds", "fonts", "licenses"):
+        for sub in ("voices", "sounds", "fonts", "licenses", "textures", "textures/faces", "textures/outfits", "textures/env"):
             (self.resolve_path(self.paths.assets_dir) / sub).mkdir(parents=True, exist_ok=True)
         for sub in ("episodes", "previews", "thumbnails", "tmp"):
             (self.resolve_path(self.paths.output_dir) / sub).mkdir(parents=True, exist_ok=True)

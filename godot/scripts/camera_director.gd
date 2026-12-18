@@ -9,6 +9,7 @@ extends Node3D
 var camera: Camera3D
 var env_builder: Node3D
 var cam_attrs: CameraAttributesPractical
+var aspect_ratio_mode: String = "9:16"
 
 var current_pos: Vector3 = Vector3(0.0, 2.0, 5.2)
 var current_look: Vector3 = Vector3(0.0, 1.25, -0.5)
@@ -79,14 +80,22 @@ func update_camera(
 				desired_look = avg + Vector3(0.0, 1.25, -0.3)
 				desired_pos = avg + Vector3(lerpf(-0.55, 0.35, ease_prog), 2.35, lerpf(6.1, 5.3, ease_prog))
 				desired_fov = 60.0
-			"wide_shot":
+			"wide_shot", "medium_wide":
 				var avg2 := Vector3.ZERO
 				for ch in characters.values():
 					avg2 += ch.position
 				avg2 /= maxf(1.0, float(characters.size()))
 				desired_look = avg2 + Vector3(0.0, 1.18, 0.0)
-				desired_pos = avg2 + Vector3(0.0, 2.05, 5.45)
-				desired_fov = 62.0
+				desired_pos = avg2 + Vector3(0.0, 1.98, 5.15 if shot_type == "medium_wide" else 5.55)
+				desired_fov = 56.0 if shot_type == "medium_wide" else 60.0
+			"overhead_shot", "high_angle":
+				desired_look = chest_pos
+				desired_pos = cpos + fwd * 2.1 + Vector3(0.35, 3.65 if shot_type == "overhead_shot" else 2.85, 0.0)
+				desired_fov = 56.0
+			"low_angle":
+				desired_look = head_pos
+				desired_pos = cpos + fwd * 2.15 + right * 0.25 + Vector3(0.0, 0.48, 0.0)
+				desired_fov = 52.0
 			"two_shot":
 				var sec: Node3D = characters.get(secondary_id, null)
 				if sec != null and sec != target_char:
@@ -187,7 +196,8 @@ func update_camera(
 				desired_pos += right * 0.90
 				desired_pos.y = maxf(desired_pos.y, 1.82)
 
-	desired_fov = clampf(desired_fov / zoom_factor, 24.0, 68.0)
+	var ar_mult := 0.86 if aspect_ratio_mode == "3:4" else 1.0
+	desired_fov = clampf((desired_fov * ar_mult) / zoom_factor, 24.0, 68.0)
 
 	# Keep camera inside room bounds so it never clips walls or floor
 	var min_b := room_bounds.position

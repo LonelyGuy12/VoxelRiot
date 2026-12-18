@@ -272,3 +272,327 @@ environments:
       desk_right: [1.3, 0.0, 0.3]
       back_center: [0.0, 0.0, 2.0]
       doorway: [-3.1, 0.0, -1.9]
+
+  kitchen:
+    id: kitchen
+    display_name: Kitchen
+    theme: home
+    wall_color: "#E8C391"
+    floor_color: "#D1B38A"
+    accent_color: "#0F766E"
+    ambient_light_color: "#FFFBEB"
+    ambient_energy: 0.72
+    key_light_energy: 1.05
+    props: ["shaker_cabinets", "island", "fridge", "wall_clock", "lasagna_tray", "window"]
+    spawn_points:
+      front_center: [0.0, 0.0, -0.4]
+      desk_left: [-1.1, 0.0, 0.2]
+      desk_right: [1.1, 0.0, 0.2]
+      back_center: [0.0, 0.0, 1.8]
+      doorway: [3.2, 0.0, -1.2]
+
+  suburban_exterior:
+    id: suburban_exterior
+    display_name: "Suburban House Exterior"
+    theme: outdoor
+    wall_color: "#D9A05B"
+    floor_color: "#4ADE80"
+    accent_color: "#581C3E"
+    ambient_light_color: "#DBEAFE"
+    ambient_energy: 0.78
+    key_light_energy: 1.05
+    props: ["house_facade", "picket_fence", "porch", "lawnmower", "trees"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.25, 0.0, 0.8]
+      desk_right: [1.25, 0.0, 0.8]
+      back_center: [0.0, 0.0, 2.2]
+      doorway: [0.0, 0.0, -1.6]
+
+  school_auditorium:
+    id: school_auditorium
+    display_name: "School Auditorium"
+    theme: school
+    wall_color: "#1E293B"
+    floor_color: "#881337"
+    accent_color: "#FACC15"
+    ambient_light_color: "#FEF3C7"
+    ambient_energy: 0.58
+    key_light_energy: 1.1
+    props: ["stage", "curtains", "mic_stand", "star_backdrop", "auditorium_seats"]
+    spawn_points:
+      front_center: [0.0, 0.42, -2.0]
+      desk_left: [-1.2, 0.0, 0.5]
+      desk_right: [1.2, 0.0, 0.5]
+      back_center: [0.0, 0.0, 1.6]
+      doorway: [3.1, 0.0, -1.8]
+
+  theater_stage:
+    id: theater_stage
+    display_name: "Theater Stage"
+    theme: comedy
+    wall_color: "#0F172A"
+    floor_color: "#881337"
+    accent_color: "#FACC15"
+    ambient_light_color: "#FEF3C7"
+    ambient_energy: 0.62
+    key_light_energy: 1.15
+    props: ["stage", "curtains", "mic_stand", "star_backdrop"]
+    spawn_points:
+      front_center: [0.0, 0.42, -2.0]
+      desk_left: [-1.1, 0.0, 0.4]
+      desk_right: [1.1, 0.0, 0.4]
+      back_center: [0.0, 0.0, 1.5]
+      doorway: [-3.0, 0.0, -2.0]
+
+  neighborhood_street:
+    id: neighborhood_street
+    display_name: "Neighborhood Street"
+    theme: outdoor
+    wall_color: "#93C5FD"
+    floor_color: "#475569"
+    accent_color: "#FACC15"
+    ambient_light_color: "#E0F2FE"
+    ambient_energy: 0.78
+    key_light_energy: 1.08
+    props: ["streetlamps", "sidewalk", "storefront", "parked_cars"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.25, 0.0, 0.8]
+      desk_right: [1.25, 0.0, 0.8]
+      back_center: [0.0, 0.0, 2.2]
+      doorway: [-2.8, 0.0, -1.4]
+
+  city_intersection:
+    id: city_intersection
+    display_name: "City Intersection"
+    theme: outdoor
+    wall_color: "#94A3B8"
+    floor_color: "#334155"
+    accent_color: "#FACC15"
+    ambient_light_color: "#DBEAFE"
+    ambient_energy: 0.8
+    key_light_energy: 1.1
+    props: ["crosswalk", "streetlamps", "brick_shops", "cars"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.2, 0.0, 0.7]
+      desk_right: [1.2, 0.0, 0.7]
+      back_center: [0.0, 0.0, 2.1]
+      doorway: [-2.8, 0.0, -1.2]
+
+  cafeteria:
+    id: cafeteria
+    display_name: Cafeteria
+    theme: school
+    wall_color: "#F1F5F9"
+    floor_color: "#CBD5E1"
+    accent_color: "#0284C7"
+    ambient_light_color: "#FFFBEB"
+    ambient_energy: 0.72
+    key_light_energy: 1.05
+    props: ["lunch_tables", "benches", "serving_counter", "food_trays"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.15, 0.0, 0.6]
+      desk_right: [1.15, 0.0, 0.6]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.2, 0.0, -1.5]
+
+  school_gymnasium:
+    id: school_gymnasium
+    display_name: "School Gymnasium"
+    theme: school
+    wall_color: "#E2E8F0"
+    floor_color: "#D97706"
+    accent_color: "#DC2626"
+    ambient_light_color: "#FFFBEB"
+    ambient_energy: 0.76
+    key_light_energy: 1.08
+    props: ["basketball_hoop", "bleachers", "score_banner"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.2]
+      desk_left: [-1.2, 0.0, 0.5]
+      desk_right: [1.2, 0.0, 0.5]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -1.5]
+
+  school_playground:
+    id: school_playground
+    display_name: "School Playground"
+    theme: outdoor
+    wall_color: "#7DD3FC"
+    floor_color: "#4ADE80"
+    accent_color: "#EF4444"
+    ambient_light_color: "#FEF3C7"
+    ambient_energy: 0.85
+    key_light_energy: 1.15
+    props: ["slide", "bench", "trees"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.3]
+      desk_left: [-1.2, 0.0, 0.7]
+      desk_right: [1.2, 0.0, 0.7]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-2.8, 0.0, -1.2]
+
+  laboratory:
+    id: laboratory
+    display_name: "Science Laboratory"
+    theme: sci_fi
+    wall_color: "#CBD5E1"
+    floor_color: "#334155"
+    accent_color: "#22D3EE"
+    ambient_light_color: "#E0F2FE"
+    ambient_energy: 0.72
+    key_light_energy: 1.1
+    props: ["lab_bench", "containment_pods", "display_screen"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.3]
+      desk_left: [-1.15, 0.0, 0.6]
+      desk_right: [1.15, 0.0, 0.6]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -1.6]
+
+  bathroom:
+    id: bathroom
+    display_name: Bathroom
+    theme: home
+    wall_color: "#E0F2FE"
+    floor_color: "#CBD5E1"
+    accent_color: "#38BDF8"
+    ambient_light_color: "#FFFFFF"
+    ambient_energy: 0.76
+    key_light_energy: 1.05
+    props: ["bathtub", "sink", "mirror"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.3]
+      desk_left: [-1.0, 0.0, 0.5]
+      desk_right: [1.0, 0.0, 0.5]
+      back_center: [0.0, 0.0, 1.8]
+      doorway: [2.8, 0.0, -1.2]
+
+  backyard:
+    id: backyard
+    display_name: Backyard
+    theme: outdoor
+    wall_color: "#BAE6FD"
+    floor_color: "#4ADE80"
+    accent_color: "#B45309"
+    ambient_light_color: "#FFFBEB"
+    ambient_energy: 0.84
+    key_light_energy: 1.12
+    props: ["fence", "pool", "grill"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.3]
+      desk_left: [-1.2, 0.0, 0.7]
+      desk_right: [1.2, 0.0, 0.7]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [0.0, 0.0, -1.5]
+
+  garage:
+    id: garage
+    display_name: Garage
+    theme: home
+    wall_color: "#94A3B8"
+    floor_color: "#64748B"
+    accent_color: "#DC2626"
+    ambient_light_color: "#F8FAFC"
+    ambient_energy: 0.7
+    key_light_energy: 1.05
+    props: ["garage_door", "workbench", "tool_rack"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.3]
+      desk_left: [-1.1, 0.0, 0.6]
+      desk_right: [1.1, 0.0, 0.6]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-2.8, 0.0, -1.5]
+
+  shopping_mall:
+    id: shopping_mall
+    display_name: "Shopping Mall"
+    theme: commercial
+    wall_color: "#F8FAFC"
+    floor_color: "#E2E8F0"
+    accent_color: "#EC4899"
+    ambient_light_color: "#FFFBEB"
+    ambient_energy: 0.78
+    key_light_energy: 1.1
+    props: ["store_shelves", "kiosk", "banners"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.1, 0.0, 0.6]
+      desk_right: [1.1, 0.0, 0.6]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -1.5]
+
+  convenience_store:
+    id: convenience_store
+    display_name: "Convenience Store"
+    theme: commercial
+    wall_color: "#F1F5F9"
+    floor_color: "#CBD5E1"
+    accent_color: "#16A34A"
+    ambient_light_color: "#FFFBEB"
+    ambient_energy: 0.78
+    key_light_energy: 1.1
+    props: ["shelves", "checkout_counter", "drinks_fridge"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.1, 0.0, 0.6]
+      desk_right: [1.1, 0.0, 0.6]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [2.8, 0.0, -1.2]
+
+  parking_lot:
+    id: parking_lot
+    display_name: "Parking Lot"
+    theme: outdoor
+    wall_color: "#93C5FD"
+    floor_color: "#475569"
+    accent_color: "#FACC15"
+    ambient_light_color: "#DBEAFE"
+    ambient_energy: 0.8
+    key_light_energy: 1.1
+    props: ["parking_lines", "streetlamp", "parked_cars"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.2, 0.0, 0.7]
+      desk_right: [1.2, 0.0, 0.7]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-2.8, 0.0, -1.4]
+
+  forest:
+    id: forest
+    display_name: Forest
+    theme: outdoor
+    wall_color: "#166534"
+    floor_color: "#15803D"
+    accent_color: "#22C55E"
+    ambient_light_color: "#DCFCE7"
+    ambient_energy: 0.72
+    key_light_energy: 1.0
+    props: ["pine_trees", "stumps", "path"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.4]
+      desk_left: [-1.15, 0.0, 0.7]
+      desk_right: [1.15, 0.0, 0.7]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-2.8, 0.0, -1.5]
+
+  underground_facility:
+    id: underground_facility
+    display_name: "Underground Facility"
+    theme: sci_fi
+    wall_color: "#334155"
+    floor_color: "#1E293B"
+    accent_color: "#EF4444"
+    ambient_light_color: "#E2E8F0"
+    ambient_energy: 0.56
+    key_light_energy: 1.05
+    props: ["steel_pillars", "warning_console", "security_door"]
+    spawn_points:
+      front_center: [0.0, 0.0, 0.3]
+      desk_left: [-1.15, 0.0, 0.6]
+      desk_right: [1.15, 0.0, 0.6]
+      back_center: [0.0, 0.0, 2.0]
+      doorway: [-3.0, 0.0, -1.5]

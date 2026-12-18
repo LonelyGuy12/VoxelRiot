@@ -6,12 +6,16 @@ const BlockCharacterScript = preload("res://scripts/character_rig.gd")
 const EnvironmentBuilderScript = preload("res://scripts/environment_builder.gd")
 const CameraDirectorScript = preload("res://scripts/camera_director.gd")
 const VfxManagerScript = preload("res://scripts/vfx_manager.gd")
+const CrowdManagerScript = preload("res://scripts/crowd_manager.gd")
+const VehicleAnimalScript = preload("res://scripts/vehicle_animal_builder.gd")
 
 var manifest: Dictionary = {}
 var characters: Dictionary = {}
 var env_builder: Node3D
 var cam_director: Node3D
 var vfx_manager: Node3D
+var crowd_manager: Node3D
+var veh_animal_builder: Node3D
 
 var fps: int = 30
 var total_frames: int = 600
@@ -86,34 +90,46 @@ func _setup_lighting_and_world() -> void:
 	var render_cfg: Dictionary = manifest.get("render_settings", {})
 	var env_id := str(manifest.get("environment", "classroom"))
 	var theme := str(env_cfg.get("theme", "school"))
-	var is_outdoor := theme == "outdoor" or env_id in ["park", "playground", "city_street"]
+	var is_outdoor := theme == "outdoor" or env_id in [
+		"suburban_exterior", "neighborhood_street", "city_intersection",
+		"park", "forest", "playground", "school_playground",
+		"backyard", "parking_lot", "city_street"
+	]
+	var is_night := str(style_cfg.get("time_of_day", "")) == "nighttime" or str(env_cfg.get("lighting", "")) == "nighttime"
 
 	base_ambient_color = Color.html(str(env_cfg.get("ambient_light_color", "#FFFBEB")))
-	base_ambient_energy = float(env_cfg.get("ambient_energy", 0.65))
-	base_key_energy = float(env_cfg.get("key_light_energy", 1.15))
+	base_ambient_energy = float(env_cfg.get("ambient_energy", 0.62))
+	base_key_energy = float(env_cfg.get("key_light_energy", 1.05))
 
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
 	if is_outdoor:
 		var sky := Sky.new()
 		var psky := ProceduralSkyMaterial.new()
-		psky.sky_top_color = Color.html("#38BDF8")
-		psky.sky_horizon_color = Color.html("#BAE6FD")
-		psky.ground_bottom_color = Color.html("#15803D")
-		psky.ground_horizon_color = Color.html("#86EFAC")
+		if is_night:
+			psky.sky_top_color = Color.html("#06091A")
+			psky.sky_horizon_color = Color.html("#131D3B")
+			psky.ground_bottom_color = Color.html("#08140E")
+			psky.ground_horizon_color = Color.html("#11261B")
+		else:
+			psky.sky_top_color = Color.html("#2563EB")
+			psky.sky_horizon_color = Color.html("#93C5FD")
+			psky.ground_bottom_color = Color.html("#15803D")
+			psky.ground_horizon_color = Color.html("#4ADE80")
 		sky.sky_material = psky
 		env.background_mode = Environment.BG_SKY
 		env.sky = sky
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color.html("#93C5FD") if is_night else base_ambient_color
 	else:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color.html("#0F172A")
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = base_ambient_color
 
-	env.ambient_light_energy = base_ambient_energy
+	env.ambient_light_energy = base_ambient_energy * (0.48 if is_night else (0.58 if is_outdoor else 0.72))
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.96
+	env.tonemap_exposure = 0.88 if is_outdoor else 0.94
 
 	# Subtle SSAO grounding shadows & selective bloom on Forward+
 	if bool(render_cfg.get("ssao_enabled", true)):
@@ -123,27 +139,21 @@ func _setup_lighting_and_world() -> void:
 
 	if bool(render_cfg.get("glow_enabled", true)):
 		env.glow_enabled = true
-		env.glow_bloom = minf(0.07, float(style_cfg.get("bloom_intensity", 0.05)))
-		env.glow_hdr_threshold = 1.45
-		env.glow_intensity = 0.28
+		env.glow_bloom = minf(0.05, float(style_cfg.get("bloom_intensity", 0.04)))
+		env.glow_hdr_threshold = 1.65
+		env.glow_intensity = 0.25
 
 	env.adjustment_enabled = true
 	env.adjustment_saturation = float(style_cfg.get("saturation", 1.10))
 	env.adjustment_contrast = float(style_cfg.get("contrast", 1.05))
 
-	# Atmospheric depth haze for horror-comedy or large outdoors
+	# Atmospheric depth haze only where appropriate (never wash out suburban/outdoor foreground!)
 	if env_id == "haunted_house" or style_cfg.get("style_id", "") == "spooky_cartoons":
 		env.fog_enabled = true
 		env.fog_light_color = Color.html("#312E81")
-		env.fog_density = 0.032
-		if bool(render_cfg.get("volumetric_fog_enabled", false)):
-			env.volumetric_fog_enabled = true
-			env.volumetric_fog_density = 0.018
-			env.volumetric_fog_albedo = Color.html("#4C1D95")
+		env.fog_density = 0.028
 	elif is_outdoor:
-		env.fog_enabled = true
-		env.fog_light_color = Color.html("#BAE6FD")
-		env.fog_density = 0.012
+		env.fog_enabled = false
 
 	world_env.environment = env
 	add_child(world_env)
@@ -189,6 +199,23 @@ func _setup_environment() -> void:
 	var seed_val := int(manifest.get("random_seed", 42))
 	env_builder.build(env_id, env_cfg, seed_val)
 
+	crowd_manager = CrowdManagerScript.new()
+	add_child(crowd_manager)
+	var crowd_cfg: Dictionary = manifest.get("crowd", {})
+	if crowd_cfg.is_empty() and env_id in ["school_auditorium", "theater_stage"]:
+		crowd_cfg = {"count": 48, "layout": "auditorium"}
+	if not crowd_cfg.is_empty():
+		crowd_manager.setup(crowd_cfg, env_id, seed_val)
+
+	veh_animal_builder = VehicleAnimalScript.new()
+	add_child(veh_animal_builder)
+	veh_animal_builder.setup(
+		manifest.get("vehicle_tracks", []),
+		manifest.get("animal_tracks", []),
+		env_id,
+		seed_val
+	)
+
 
 func _setup_characters() -> void:
 	var char_list: Array = manifest.get("characters", [])
@@ -211,6 +238,9 @@ func _setup_camera_and_overlay() -> void:
 	cam_director = CameraDirectorScript.new()
 	add_child(cam_director)
 	cam_director.setup(cam, env_builder)
+	var w := float(manifest.get("width", 1080))
+	var h := float(manifest.get("height", 1920))
+	cam_director.aspect_ratio_mode = "3:4" if absf((w / maxf(1.0, h)) - 0.75) < 0.08 else "9:16"
 
 
 func _apply_frame(t: float) -> void:
@@ -354,6 +384,20 @@ func _apply_frame(t: float) -> void:
 	vfx_manager.update_lighting(t, lighting_tracks, base_ambient_color, base_ambient_energy, base_key_energy, vfx_tracks)
 	vfx_manager.update_transitions(t, total_duration_sec, transitions, vfx_tracks)
 	vfx_manager.update_vfx(t, vfx_tracks, characters)
+
+	if crowd_manager != null:
+		var crowd_beh := str(manifest.get("crowd", {}).get("behavior", "watching"))
+		for cr in manifest.get("crowd_tracks", []):
+			if t >= float(cr.get("start_sec", 0.0)) and t <= float(cr.get("end_sec", 0.0)):
+				crowd_beh = str(cr.get("behavior", crowd_beh))
+				break
+		var focus_p := Vector3(0.0, 1.2, -1.8)
+		var first_tid := str(active_shot.get("target_character", ""))
+		if not first_tid.is_empty() and characters.has(first_tid):
+			focus_p = characters[first_tid].position
+		crowd_manager.update(t, crowd_beh, focus_p)
+	if veh_animal_builder != null:
+		veh_animal_builder.update(t)
 
 
 func _compile_minimal_draft(draft: Dictionary) -> Dictionary:
